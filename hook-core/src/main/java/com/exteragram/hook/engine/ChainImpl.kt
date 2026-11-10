@@ -11,16 +11,19 @@ package com.exteragram.hook.engine
 
 import com.exteragram.hook.Chain
 import com.exteragram.hook.ErrorPolicy
+import com.exteragram.hook.ExperimentalPartialHooks
 import com.exteragram.hook.HookTarget
 import java.lang.reflect.Member
 import java.util.Collections
 
+@OptIn(ExperimentalPartialHooks::class)
 internal class ChainImpl(
     private val record: HookRecord,
     private val entries: Array<Entry>,
     private val index: Int,
     override val thisObject: Any?,
     private val callArgs: Array<Any?>,
+    override val caller: Any? = null,
 ) : Chain {
     private var proceeded = false
     private var lastResult: Any? = null
@@ -43,9 +46,9 @@ internal class ChainImpl(
         try {
             val next = index + 1
             val result = if (next < entries.size) {
-                ChainImpl(record, entries, next, thisObject, args.copyOf()).run()
+                ChainImpl(record, entries, next, thisObject, args.copyOf(), caller).run()
             } else {
-                record.invokeOriginal(thisObject, args)
+                record.proceedTerminal(thisObject, args)
             }
             lastResult = result
             lastThrowable = null

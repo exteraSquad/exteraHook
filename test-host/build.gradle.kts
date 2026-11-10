@@ -104,7 +104,7 @@ android {
 
 dependencies {
     implementation(project(":exterahook"))
-    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.4")
+    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.5")
     implementation(project(":shadowhook"))
     implementation("com.linkedin.dexmaker:dexmaker:2.28.4")
 

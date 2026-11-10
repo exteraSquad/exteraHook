@@ -12,10 +12,103 @@ package com.exteragram.hook
 import java.lang.reflect.Constructor
 import java.lang.reflect.Member
 
+@RequiresOptIn(message = "Partial hooks are experimental and may change")
+@Retention(AnnotationRetention.BINARY)
+annotation class ExperimentalPartialHooks
+
 sealed class HookTarget {
     abstract val member: Member
 
     data class Method(override val member: Member) : HookTarget()
+
+    @ExperimentalPartialHooks
+    data class CallSite(
+        val inMethod: java.lang.reflect.Method,
+        val callee: java.lang.reflect.Method,
+        val occurrence: Int = ALL_OCCURRENCES,
+    ) : HookTarget() {
+        override val member: Member get() = callee
+    }
+
+    @ExperimentalPartialHooks
+    data class FieldAccess(
+        val inMethod: java.lang.reflect.Method,
+        val field: java.lang.reflect.Field,
+        val access: Access,
+        val occurrence: Int = ALL_OCCURRENCES,
+    ) : HookTarget() {
+        override val member: Member get() = this.field
+
+        enum class Access {
+            READ,
+            WRITE,
+        }
+    }
+
+    @ExperimentalPartialHooks
+    data class Instruction(
+        val inMethod: java.lang.reflect.Method,
+        val matcher: InstructionMatcher,
+    ) : HookTarget() {
+        override val member: Member get() = inMethod
+    }
+
+    companion object {
+        const val ALL_OCCURRENCES = -1
+
+        @JvmStatic
+        @JvmOverloads
+        @ExperimentalPartialHooks
+        fun callSite(
+            inMethod: java.lang.reflect.Method,
+            callee: java.lang.reflect.Method,
+            occurrence: Int = ALL_OCCURRENCES,
+        ): HookTarget = CallSite(inMethod, callee, occurrence)
+
+        @JvmStatic
+        @JvmOverloads
+        @ExperimentalPartialHooks
+        fun fieldRead(
+            inMethod: java.lang.reflect.Method,
+            field: java.lang.reflect.Field,
+            occurrence: Int = ALL_OCCURRENCES,
+        ): HookTarget = FieldAccess(inMethod, field, FieldAccess.Access.READ, occurrence)
+
+        @JvmStatic
+        @JvmOverloads
+        @ExperimentalPartialHooks
+        fun fieldWrite(
+            inMethod: java.lang.reflect.Method,
+            field: java.lang.reflect.Field,
+            occurrence: Int = ALL_OCCURRENCES,
+        ): HookTarget = FieldAccess(inMethod, field, FieldAccess.Access.WRITE, occurrence)
+
+        @JvmStatic
+        @ExperimentalPartialHooks
+        fun instruction(inMethod: java.lang.reflect.Method, matcher: InstructionMatcher): HookTarget =
+            Instruction(inMethod, matcher)
+    }
+}
+
+@ExperimentalPartialHooks
+sealed class InstructionMatcher {
+    abstract val occurrence: Int
+
+    data class ConstString(val text: String, override val occurrence: Int = HookTarget.ALL_OCCURRENCES) :
+        InstructionMatcher()
+
+    data class ReturnValue(override val occurrence: Int = HookTarget.ALL_OCCURRENCES) : InstructionMatcher()
+
+    companion object {
+        @JvmStatic
+        @JvmOverloads
+        fun constString(text: String, occurrence: Int = HookTarget.ALL_OCCURRENCES): InstructionMatcher =
+            ConstString(text, occurrence)
+
+        @JvmStatic
+        @JvmOverloads
+        fun returnValue(occurrence: Int = HookTarget.ALL_OCCURRENCES): InstructionMatcher = ReturnValue(occurrence)
+    }
 }
 
 interface HookHandle : AutoCloseable {

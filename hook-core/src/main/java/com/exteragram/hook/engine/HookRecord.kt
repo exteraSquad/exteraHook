@@ -10,7 +10,9 @@
 package com.exteragram.hook.engine
 
 import com.exteragram.hook.ErrorPolicy
+import com.exteragram.hook.ExperimentalPartialHooks
 import com.exteragram.hook.HookTarget
+import com.exteragram.hook.InstructionMatcher
 import com.exteragram.hook.Interceptor
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Member
@@ -24,6 +26,11 @@ internal class Entry(
     val policy: ErrorPolicy,
 )
 
+internal fun interface Terminal {
+    @Throws(Throwable::class)
+    fun invoke(thisObject: Any?, args: Array<Any?>): Any?
+}
+
 internal class HookRecord(
     val target: HookTarget,
     private val engine: HookEngine,
@@ -31,12 +38,23 @@ internal class HookRecord(
     val member: Member = target.member
     val isStatic: Boolean = Modifier.isStatic(member.modifiers)
 
-    private val returnType: Class<*>? = (member as? Method)?.returnType?.takeIf { it != Void.TYPE }
+    @OptIn(ExperimentalPartialHooks::class)
+    private val returnType: Class<*>? = when (target) {
+        is HookTarget.FieldAccess -> target.field.type.takeIf { target.access == HookTarget.FieldAccess.Access.READ }
+        is HookTarget.Instruction -> when (target.matcher) {
+            is InstructionMatcher.ConstString -> String::class.java
+            is InstructionMatcher.ReturnValue -> target.inMethod.returnType
+        }
+        else -> (member as? Method)?.returnType
+    }?.takeIf { it != Void.TYPE }
     private val boxedReturnType: Class<*>? = returnType?.let(::box)
 
     @Volatile
     var entries: Array<Entry> = EMPTY
         private set
+
+    @Volatile
+    var terminal: Terminal? = null
 
     private val backupLock = Object()
 
@@ -87,11 +105,20 @@ internal class HookRecord(
     fun dispatch(rawArgs: Array<Any?>): Any? {
         val thisObject = if (isStatic) null else rawArgs[0]
         val args = if (isStatic) rawArgs else rawArgs.copyOfRange(1, rawArgs.size)
+        return run(thisObject, args)
+    }
+
+    fun run(thisObject: Any?, args: Array<Any?>, caller: Any? = null): Any? {
         val snapshot = entries
         if (snapshot.isEmpty()) {
-            return invokeOriginal(thisObject, args)
+            return proceedTerminal(thisObject, args)
         }
-        return ChainImpl(this, snapshot, 0, thisObject, args).run()
+        return ChainImpl(this, snapshot, 0, thisObject, args, caller).run()
+    }
+
+    fun proceedTerminal(thisObject: Any?, args: Array<Any?>): Any? {
+        val current = terminal ?: return invokeOriginal(thisObject, args)
+        return current.invoke(thisObject, args)
     }
 
     fun invokeOriginal(thisObject: Any?, args: Array<Any?>): Any? {

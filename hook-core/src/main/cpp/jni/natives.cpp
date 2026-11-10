@@ -16,6 +16,7 @@
 
 #include "common/jni_util.h"
 #include "common/log.h"
+#include "partial/partial_jni.h"
 #include "policy/target_blacklist.h"
 #include "runtime/runtime.h"
 #include "services/constructor_invoker.h"
@@ -145,7 +146,12 @@ bool Register(JNIEnv *env) {
     };
 
     return RegisterOn(env, kBindingsClass, common, static_cast<jint>(std::size(common)), &bindings_class) &&
-           RegisterOn(env, kBindingsClass, extra, static_cast<jint>(std::size(extra)), nullptr);
+           RegisterOn(env, kBindingsClass, extra, static_cast<jint>(std::size(extra)), nullptr) &&
+           partial::RegisterNatives(env);
+}
+
+bool EnsureAllowed(JNIEnv *env) {
+    return runtime::EnsureInitialized(env);
 }
 
 void Unregister(JNIEnv *env) {

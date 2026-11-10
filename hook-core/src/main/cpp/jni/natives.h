@@ -17,4 +17,6 @@ bool Register(JNIEnv *env);
 
 void Unregister(JNIEnv *env);
 
+bool EnsureAllowed(JNIEnv *env);
+
 }

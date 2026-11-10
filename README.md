@@ -49,7 +49,7 @@ cd third_party/LSPlant-master
 This publishes:
 
 - `com.exteragram.hook:hook-core:1.0.0`
-- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.4`
+- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.5`
 - `com.bytedance.android:shadowhook:2.0.1` from the local vendored source build
 
 ## Integrating It

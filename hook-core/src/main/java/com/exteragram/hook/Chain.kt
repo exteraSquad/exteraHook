@@ -15,6 +15,8 @@ interface Chain {
     val target: HookTarget
     val member: Member
     val thisObject: Any?
+    @ExperimentalPartialHooks
+    val caller: Any?
     val args: List<Any?>
 
     fun arg(index: Int): Any?

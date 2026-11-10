@@ -163,7 +163,8 @@ template<class Key, class T, class Hash>
 void HashTable<Key, T, Hash>::Partition::InsertAll(const Partition& src) {
   for (const auto& bucket : src.buckets_) {
     if (bucket.value != nullptr) {
-      SLICER_CHECK(Insert(bucket.value));
+      [[maybe_unused]] const bool inserted = Insert(bucket.value);
+      SLICER_CHECK(inserted);
     }
   }
 }
@@ -180,7 +181,8 @@ void HashTable<Key, T, Hash>::Insert(T* value) {
     if (full_table_) {
       new_hash_table->InsertAll(*full_table_);
     }
-    SLICER_CHECK(new_hash_table->Insert(value));
+    [[maybe_unused]] const bool inserted = new_hash_table->Insert(value);
+    SLICER_CHECK(inserted);
     full_table_ = std::move(insertion_table_);
     insertion_table_ = std::move(new_hash_table);
   }

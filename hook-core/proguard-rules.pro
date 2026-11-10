@@ -1,5 +1,6 @@
 -keep class de.robv.android.xposed.** { *; }
 -keep public class com.exteragram.hook.* { public *; }
+-keep public class com.exteragram.hook.partial.* { public *; }
 -keep class com.exteragram.hook.engine.Trampoline { *; }
 -keep class com.exteragram.hook.runtime.NativeBindings { *; }
 -keep class com.exteragram.hook.runtime.Runtimes { *; }

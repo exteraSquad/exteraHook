@@ -17,6 +17,7 @@ import com.exteragram.hook.engine.HookBackend
 import com.exteragram.hook.engine.HookEngine
 import com.exteragram.hook.engine.TargetVerdict
 import com.exteragram.hook.engine.Trampoline
+import com.exteragram.hook.partial.PartialEngine
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.lang.reflect.Constructor
 import java.lang.reflect.Member
@@ -80,7 +81,7 @@ object Runtimes {
     val backend: JniHookBackend by lazy { JniHookBackend() }
 
     @JvmStatic
-    val engine: HookEngine by lazy { HookEngine(backend) { currentLogger } }
+    val engine: HookEngine by lazy { HookEngine(backend) { currentLogger }.also { it.partial = PartialEngine } }
 
     @JvmStatic
     fun setLogger(logger: HookLogger?) {

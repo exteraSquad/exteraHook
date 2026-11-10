@@ -22,6 +22,10 @@ import java.lang.reflect.Member
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
+fun interface PartialInstaller {
+    fun install(engine: HookEngine, target: HookTarget, priority: Int, policy: ErrorPolicy, interceptor: Interceptor): HookHandle
+}
+
 class HookEngine(
     private val backend: HookBackend,
     private val logger: () -> HookLogger,
@@ -30,7 +34,14 @@ class HookEngine(
     private val records = HashMap<Member, HookRecord>()
     private var sequence = 0L
 
+    @Volatile
+    var partial: PartialInstaller? = null
+
     fun install(target: HookTarget, priority: Int, policy: ErrorPolicy, interceptor: Interceptor): HookHandle {
+        if (target !is HookTarget.Method) {
+            val installer = partial ?: throw HookException.Unsupported(target.member, "partial hooks are not available")
+            return installer.install(this, target, priority, policy, interceptor)
+        }
         val member = validate(target)
         synchronized(lock) {
             val entry = Entry(interceptor, priority, sequence++, policy)
@@ -38,31 +49,66 @@ class HookEngine(
                 existing.add(entry)
                 return Handle(this, existing, entry)
             }
-            when (backend.check(member)) {
-                TargetVerdict.ALLOWED -> Unit
-                TargetVerdict.REFUSED -> throw HookException.Refused(member)
-                TargetVerdict.UNAVAILABLE -> throw HookException.Unavailable("native runtime refused to start")
-            }
-            val record = HookRecord(target, this)
-            record.add(entry)
-            records[member] = record
-            var installed = false
-            try {
-                val backup = backend.install(Trampoline(record), member) ?: throw HookException.InstallFailed(member)
-                record.publishBackup(backup)
-                installed = true
-            } catch (e: HookException) {
-                throw e
-            } catch (t: Throwable) {
-                throw HookException.InstallFailed(member, t)
-            } finally {
-                if (!installed) {
-                    records.remove(member)
-                    record.markInstallFailed()
-                }
-            }
+            val record = installRecord(target, member, entry)
             return Handle(this, record, entry)
         }
+    }
+
+    internal fun pin(member: Member, terminal: Terminal) {
+        val target = HookTarget.Method(member)
+        validate(target)
+        synchronized(lock) {
+            val record = records[member] ?: installRecord(target, member, null)
+            record.terminal = terminal
+        }
+    }
+
+    internal fun unpin(member: Member) {
+        synchronized(lock) {
+            val record = records[member] ?: return
+            record.terminal = null
+            if (record.entries.isEmpty()) {
+                records.remove(member)
+                backend.uninstall(member)
+            }
+        }
+    }
+
+    internal fun detachedRecord(target: HookTarget, terminal: Terminal): HookRecord =
+        HookRecord(target, this).also { it.terminal = terminal }
+
+    internal fun newEntry(interceptor: Interceptor, priority: Int, policy: ErrorPolicy): Entry =
+        synchronized(lock) { Entry(interceptor, priority, sequence++, policy) }
+
+    internal fun requireAllowed(member: Member) {
+        when (backend.check(member)) {
+            TargetVerdict.ALLOWED -> Unit
+            TargetVerdict.REFUSED -> throw HookException.Refused(member)
+            TargetVerdict.UNAVAILABLE -> throw HookException.Unavailable("native runtime refused to start")
+        }
+    }
+
+    private fun installRecord(target: HookTarget, member: Member, entry: Entry?): HookRecord {
+        requireAllowed(member)
+        val record = HookRecord(target, this)
+        entry?.let(record::add)
+        records[member] = record
+        var installed = false
+        try {
+            val backup = backend.install(Trampoline(record), member) ?: throw HookException.InstallFailed(member)
+            record.publishBackup(backup)
+            installed = true
+        } catch (e: HookException) {
+            throw e
+        } catch (t: Throwable) {
+            throw HookException.InstallFailed(member, t)
+        } finally {
+            if (!installed) {
+                records.remove(member)
+                record.markInstallFailed()
+            }
+        }
+        return record
     }
 
     fun isHooked(member: Member): Boolean = synchronized(lock) { records.containsKey(member) }
@@ -91,7 +137,7 @@ class HookEngine(
 
     internal fun remove(record: HookRecord, entry: Entry) {
         synchronized(lock) {
-            if (!record.remove(entry) || record.entries.isNotEmpty()) {
+            if (!record.remove(entry) || record.entries.isNotEmpty() || record.terminal != null) {
                 return
             }
             if (records[record.member] === record) {

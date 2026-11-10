@@ -688,7 +688,8 @@ void AllocateScratchRegs::Allocate(lir::CodeIr* code_ir, dex::u4 first_reg, int 
   code_ir->ir_method->code->registers += count;
   left_to_allocate_ -= count;
   for (int i = 0; i < count; ++i) {
-    SLICER_CHECK(scratch_regs_.insert(first_reg + i).second);
+    [[maybe_unused]] const bool inserted = scratch_regs_.insert(first_reg + i).second;
+    SLICER_CHECK(inserted);
   }
 }
 

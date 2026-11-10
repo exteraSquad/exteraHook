@@ -54,7 +54,7 @@ dependencies {
 
 That is enough because `exterahook` already pulls in:
 
-- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.4`
+- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.5`
 - local `:shadowhook` (`com.bytedance.android:shadowhook:2.0.1` when published)
 - `org.lsposed.hiddenapibypass:hiddenapibypass:6.1`
 
@@ -103,7 +103,7 @@ repositories {
 
 dependencies {
     implementation("com.exteragram.hook:hook-core:1.0.0")
-    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.4")
+    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.5")
     implementation("com.bytedance.android:shadowhook:2.0.1")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
 }
