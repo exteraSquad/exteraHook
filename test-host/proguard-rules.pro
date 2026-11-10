@@ -1,0 +1,5 @@
+-keep class com.exteragram.hooktest.** { *; }
+-keep class kotlin.** { *; }
+-keep class com.android.dx.** { *; }
+-dontwarn com.android.dx.**
+-dontobfuscate

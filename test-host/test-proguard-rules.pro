@@ -1,0 +1,6 @@
+-dontwarn com.google.errorprone.annotations.**
+-dontobfuscate
+-keep class com.exteragram.hooktest.** { *; }
+-keep class androidx.test.** { *; }
+-keep class org.junit.** { *; }
+-keep class junit.** { *; }

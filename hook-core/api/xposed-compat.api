@@ -1,0 +1,67 @@
+public class de.robv.android.xposed.XposedBridge
+    ctor public ()
+    method public static <S, T extends S> boolean invokeConstructor(T, java.lang.reflect.Constructor<S>, java.lang.Object[])
+    method public static <T> T allocateInstance(java.lang.Class<T>)
+    method public static boolean deoptimizeMethod(java.lang.reflect.Member)
+    method public static boolean disableHiddenApiRestrictions()
+    method public static boolean disableProfileSaver()
+    method public static boolean isHooked(java.lang.reflect.Member)
+    method public static boolean makeClassInheritable(java.lang.Class<?>)
+    method public static de.robv.android.xposed.XC_MethodHook$Unhook hookMethod(java.lang.reflect.Member, de.robv.android.xposed.XC_MethodHook)
+    method public static java.lang.Object invokeOriginalMethod(java.lang.reflect.Member, java.lang.Object, java.lang.Object[]) throws java.lang.NullPointerException, java.lang.IllegalAccessException, java.lang.IllegalArgumentException, java.lang.reflect.InvocationTargetException
+    method public static java.util.Set<de.robv.android.xposed.XC_MethodHook$Unhook> hookAllConstructors(java.lang.Class<?>, de.robv.android.xposed.XC_MethodHook)
+    method public static java.util.Set<de.robv.android.xposed.XC_MethodHook$Unhook> hookAllMethods(java.lang.Class<?>, java.lang.String, de.robv.android.xposed.XC_MethodHook)
+    method public static void unhookMethod(java.lang.reflect.Member, de.robv.android.xposed.XC_MethodHook)
+
+public abstract class de.robv.android.xposed.XC_MethodHook extends de.robv.android.xposed.callbacks.XCallback
+    ctor public ()
+    ctor public (int)
+    method protected void afterHookedMethod(de.robv.android.xposed.XC_MethodHook$MethodHookParam) throws java.lang.Throwable
+    method protected void beforeHookedMethod(de.robv.android.xposed.XC_MethodHook$MethodHookParam) throws java.lang.Throwable
+
+public static final class de.robv.android.xposed.XC_MethodHook$MethodHookParam extends de.robv.android.xposed.callbacks.XCallback$Param
+    ctor public ()
+    field public java.lang.Object thisObject
+    field public java.lang.Object[] args
+    field public java.lang.reflect.Member method
+    method public boolean hasThrowable()
+    method public java.lang.Object getResult()
+    method public java.lang.Object getResultOrThrowable() throws java.lang.Throwable
+    method public java.lang.Throwable getThrowable()
+    method public void setResult(java.lang.Object)
+    method public void setThrowable(java.lang.Throwable)
+
+public class de.robv.android.xposed.XC_MethodHook$Unhook implements de.robv.android.xposed.callbacks.IXUnhook<de.robv.android.xposed.XC_MethodHook>
+    method public de.robv.android.xposed.XC_MethodHook getCallback()
+    method public java.lang.reflect.Member getHookedMethod()
+    method public void unhook()
+
+public abstract class de.robv.android.xposed.XC_MethodReplacement extends de.robv.android.xposed.XC_MethodHook
+    ctor public ()
+    ctor public (int)
+    field public static final de.robv.android.xposed.XC_MethodReplacement DO_NOTHING
+    method protected abstract java.lang.Object replaceHookedMethod(de.robv.android.xposed.XC_MethodHook$MethodHookParam) throws java.lang.Throwable
+    method protected final void afterHookedMethod(de.robv.android.xposed.XC_MethodHook$MethodHookParam) throws java.lang.Throwable
+    method protected final void beforeHookedMethod(de.robv.android.xposed.XC_MethodHook$MethodHookParam) throws java.lang.Throwable
+    method public static de.robv.android.xposed.XC_MethodReplacement returnConstant(int, java.lang.Object)
+    method public static de.robv.android.xposed.XC_MethodReplacement returnConstant(java.lang.Object)
+
+public abstract class de.robv.android.xposed.callbacks.XCallback implements java.lang.Comparable<de.robv.android.xposed.callbacks.XCallback>
+    ctor public ()
+    ctor public (int)
+    field public final int priority
+    field public static final int PRIORITY_DEFAULT = 50
+    field public static final int PRIORITY_HIGHEST = 10000
+    field public static final int PRIORITY_LOWEST = -10000
+    method public int compareTo(de.robv.android.xposed.callbacks.XCallback)
+
+public abstract static class de.robv.android.xposed.callbacks.XCallback$Param
+    ctor protected ()
+    method public android.os.Bundle getExtra()
+    method public java.lang.Object getObjectExtra(java.lang.String)
+    method public void setObjectExtra(java.lang.String, java.lang.Object)
+
+public abstract interface de.robv.android.xposed.callbacks.IXUnhook<T>
+    method public abstract T getCallback()
+    method public abstract void unhook()
+
