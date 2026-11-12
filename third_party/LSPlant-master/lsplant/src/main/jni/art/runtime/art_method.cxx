@@ -58,6 +58,16 @@ public:
         SetAccessFlags(access_flags);
     }
 
+    bool HasCompileControl() { return kAccCompileDontBother != 0; }
+
+    bool IsMarkedNonCompilable() { return GetAccessFlags() & kAccCompileDontBother; }
+
+    void SetCompilable() {
+        auto access_flags = GetAccessFlags();
+        access_flags &= ~kAccCompileDontBother;
+        SetAccessFlags(access_flags);
+    }
+
     void ClearFastInterpretFlag() {
         auto access_flags = GetAccessFlags();
         access_flags &= ~kAccFastInterpreterToInterpreterInvoke;

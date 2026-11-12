@@ -127,7 +127,7 @@ publish {
     publications {
         fun MavenPublication.setup() {
             group = "com.exteragram.hook.thirdparty"
-            version = "6.4-extera.5"
+            version = "6.4-extera.8"
             pom {
                 name = "LSPlant"
                 description = "A hook framework for Android Runtime (ART)"

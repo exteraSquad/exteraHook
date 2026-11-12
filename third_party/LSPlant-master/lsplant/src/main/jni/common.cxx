@@ -120,7 +120,18 @@ struct HookedMethodInfo {
     jobject hook_class;
     jmethodID backup_method_id;
     art::ArtMethod *backup;
+    void *hook_entry;
+    bool compilable;
 };
+
+struct TwinInfo {
+    art::ArtMethod *twin;
+    void *entry;
+};
+
+SharedHashMap<art::ArtMethod *, TwinInfo> twins_;
+
+SharedHashSet<art::ArtMethod *> twin_methods_;
 
 SharedHashMap<art::ArtMethod *, HookedMethodInfo> hooked_methods_;
 
@@ -151,6 +162,32 @@ inline art::ArtMethod *IsBackup(art::ArtMethod * art_method) {
     return backup;
 }
 
+inline bool WasCompilable(art::ArtMethod *art_method) {
+    bool compilable = false;
+    hooked_methods_.if_contains(art_method, [&compilable](const auto &it) {
+        if (it.second.reflected_backup) compilable = it.second.compilable;
+    });
+    return compilable;
+}
+
+inline bool IsTwin(art::ArtMethod *art_method) { return twin_methods_.contains(art_method); }
+
+inline bool HasTwins() { return !twin_methods_.empty(); }
+
+inline TwinInfo TwinOf(art::ArtMethod *art_method) {
+    TwinInfo info{nullptr, nullptr};
+    twins_.if_contains(art_method, [&info](const auto &it) { info = it.second; });
+    return info;
+}
+
+inline void *HookEntryOf(art::ArtMethod *art_method) {
+    void *entry = nullptr;
+    hooked_methods_.if_contains(art_method, [&entry](const auto &it) {
+        if (it.second.reflected_backup) entry = it.second.hook_entry;
+    });
+    return entry;
+}
+
 inline bool IsDeoptimized(art::ArtMethod * art_method) {
     return deoptimized_methods_set_.contains(art_method);
 }
@@ -162,15 +199,15 @@ inline std::list<std::pair<art::ArtMethod *, art::ArtMethod *>> GetJitMovements(
 
 inline void RecordHooked(art::ArtMethod * target, const art::dex::ClassDef *class_def,
                          jobject reflected_backup, jobject hook_class, jmethodID backup_method_id,
-                         art::ArtMethod *backup) {
+                         art::ArtMethod *backup, void *hook_entry, bool compilable) {
     hooked_classes_.lazy_emplace_l(
         class_def, [&target](auto &it) { it.second.emplace(target); },
         [&class_def, &target](const auto &ctor) {
             ctor(class_def, phmap::flat_hash_set<art::ArtMethod *>{target});
         });
     hooked_methods_.insert({
-        std::make_pair(target, HookedMethodInfo{reflected_backup, hook_class, backup_method_id, backup}),
-        std::make_pair(backup, HookedMethodInfo{nullptr, nullptr, nullptr, target}),
+        std::make_pair(target, HookedMethodInfo{reflected_backup, hook_class, backup_method_id, backup, hook_entry, compilable}),
+        std::make_pair(backup, HookedMethodInfo{nullptr, nullptr, nullptr, target, nullptr, false}),
     });
 }
 

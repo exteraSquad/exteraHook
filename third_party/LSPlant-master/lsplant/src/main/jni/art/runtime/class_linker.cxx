@@ -33,6 +33,13 @@ private:
     inline static auto art_quick_to_interpreter_bridge_ =
             "art_quick_to_interpreter_bridge"_sym.as<void(void *)>;
 
+    inline static auto interpreter_bridge_stub_ =
+            "art_quick_to_interpreter_bridge"_sym.as<void()>;
+
+    inline static auto nterp_stub_ = "ExecuteNterpImpl"_sym.as<void()>;
+
+    inline static auto nterp_clinit_stub_ = "ExecuteNterpWithClinitImpl"_sym.as<void()>;
+
     inline static auto GetOptimizedCodeFor_ =
             "_ZN3art15instrumentationL19GetOptimizedCodeForEPNS_9ArtMethodE"_sym.as<void *(ArtMethod *)>;
 
@@ -219,7 +226,23 @@ public:
             }
         }
         LOGD("art_quick_to_interpreter_bridge = %p", &art_quick_to_interpreter_bridge_);
+        handler(interpreter_bridge_stub_);
+        if (sdk_int >= __ANDROID_API_S__) {
+            handler(nterp_stub_);
+            handler(nterp_clinit_stub_);
+        }
+        LOGD("interpreter stubs: bridge = %p, nterp = %p, nterp with clinit = %p",
+             &interpreter_bridge_stub_, &nterp_stub_, &nterp_clinit_stub_);
         return true;
+    }
+
+    static bool IsInterpreterEntry(void *entry) {
+        if (!entry) {
+            return false;
+        }
+        return entry == reinterpret_cast<void *>(&interpreter_bridge_stub_) ||
+               entry == reinterpret_cast<void *>(&nterp_stub_) ||
+               entry == reinterpret_cast<void *>(&nterp_clinit_stub_);
     }
 
     [[gnu::always_inline]] static bool SetEntryPointsToInterpreter(ArtMethod *art_method) {

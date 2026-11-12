@@ -12,7 +12,15 @@ module;
 #include <atomic>
 #include <bit>
 #include <string_view>
+#include <mutex>
+#include <string>
 #include <tuple>
+#include <unordered_map>
+#include <vector>
+#include <cstring>
+#include <cstdio>
+#include <cinttypes>
+#include <unordered_set>
 
 #include "logging.hpp"
 
@@ -99,6 +107,7 @@ jfieldID class_access_flags = nullptr;
 jmethodID dex_file_init_with_cl = nullptr;
 jmethodID dex_file_init = nullptr;
 jmethodID load_class = nullptr;
+jfieldID dex_file_internal_cookie = nullptr;
 jmethodID set_accessible = nullptr;
 jclass executable = nullptr;
 
@@ -237,6 +246,11 @@ bool InitJNI(JNIEnv *env) {
         !load_class) {
         LOGE("Failed to find a suitable way to load class");
         return false;
+    }
+    dex_file_internal_cookie = env->GetFieldID(dex_file_class.get(), "mInternalCookie", "Ljava/lang/Object;");
+    if (!dex_file_internal_cookie) {
+        env->ExceptionClear();
+        LOGW("Failed to find DexFile.mInternalCookie, generated dex files may be unmapped under running threads");
     }
     auto accessible_object = JNI_FindClass(env, "java/lang/reflect/AccessibleObject");
     if (!accessible_object) {
@@ -449,6 +463,10 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
                 .release();
     }
 
+    if (target_class && dex_file_internal_cookie) {
+        env->SetObjectField(java_dex_file.get(), dex_file_internal_cookie, nullptr);
+    }
+
     if (target_class) {
         return {
             target_class,
@@ -525,7 +543,121 @@ void *GenerateTrampolineFor(art::ArtMethod *hook) {
     return address_ptr;
 }
 
-bool DoHook(ArtMethod *target, ArtMethod *hook, ArtMethod *backup) {
+void *CachedTrampolineFor(art::ArtMethod *method) {
+    static std::mutex lock;
+    static std::unordered_map<art::ArtMethod *, void *> entries;
+    std::lock_guard lk(lock);
+    auto [it, inserted] = entries.try_emplace(method, nullptr);
+    if (inserted) {
+        it->second = GenerateTrampolineFor(method);
+    }
+    void *entry = it->second;
+    if (!entry) {
+        entries.erase(it);
+    }
+    return entry;
+}
+
+struct CompilableMemo {
+    jweak klass;
+    std::unordered_set<art::ArtMethod *> methods;
+};
+
+std::mutex compilable_lock;
+std::unordered_map<const art::dex::ClassDef *, CompilableMemo> compilable_memo;
+
+bool ResolveCompilable(JNIEnv *env, jobject target_method, ArtMethod *target) {
+    if (!target->HasCompileControl() || target->IsNative()) {
+        return false;
+    }
+    bool marked = target->IsMarkedNonCompilable();
+    auto declaring =
+        JNI_Cast<jclass>(JNI_CallObjectMethod(env, target_method, method_get_declaring_class));
+    if (!declaring) {
+        return false;
+    }
+    const auto *class_def = target->GetDeclaringClass()->GetClassDef();
+    std::lock_guard lk(compilable_lock);
+    auto it = compilable_memo.find(class_def);
+    if (it != compilable_memo.end() && !env->IsSameObject(it->second.klass, declaring.get())) {
+        env->DeleteWeakGlobalRef(it->second.klass);
+        compilable_memo.erase(it);
+        it = compilable_memo.end();
+    }
+    if (marked) {
+        return it != compilable_memo.end() && it->second.methods.contains(target);
+    }
+    if (it == compilable_memo.end()) {
+        jweak weak = env->NewWeakGlobalRef(declaring.get());
+        if (!weak) {
+            env->ExceptionClear();
+            return true;
+        }
+        it = compilable_memo.emplace(class_def, CompilableMemo{weak, {}}).first;
+    }
+    it->second.methods.insert(target);
+    return true;
+}
+
+std::string ExpectedStaticShorty(JNIEnv *env, jobject target_method, ArtMethod *target) {
+    std::string_view target_shorty = ArtMethod::GetMethodShorty(env, target_method);
+    if (target_shorty.empty()) {
+        return {};
+    }
+    std::string expected{target_shorty.substr(0, 1)};
+    if (!target->IsStatic()) expected += 'L';
+    expected += target_shorty.substr(1);
+    return expected;
+}
+
+bool IsInJitCodeCache(const void *pc) {
+    static std::once_flag once;
+    static std::vector<std::pair<uintptr_t, uintptr_t>> ranges;
+    std::call_once(once, [] {
+        FILE *maps = fopen("/proc/self/maps", "re");
+        if (!maps) {
+            return;
+        }
+        char line[512];
+        while (fgets(line, sizeof(line), maps)) {
+            if (!strstr(line, "jit-code-cache") && !strstr(line, "jit-cache")) {
+                continue;
+            }
+            uintptr_t start = 0;
+            uintptr_t end = 0;
+            if (sscanf(line, "%" SCNxPTR "-%" SCNxPTR, &start, &end) == 2) {
+                ranges.emplace_back(start, end);
+            }
+        }
+        fclose(maps);
+    });
+    auto address = reinterpret_cast<uintptr_t>(pc);
+    for (auto [start, end] : ranges) {
+        if (address >= start && address < end) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void InvalidateTwinCodeSuspended() {
+    auto code = JitCodeCache::TakeTwinCode();
+    size_t reset = 0;
+    twin_methods_.for_each([&code, &reset](ArtMethod *twin) {
+        if (auto it = code.find(twin); it != code.end()) {
+            for (void *entry : it->second) {
+                JitCodeCache::InvalidateIfPossible(twin, entry);
+            }
+        }
+        if (!ClassLinker::IsInterpreterEntry(twin->GetEntryPoint())) {
+            ClassLinker::SetEntryPointsToInterpreter(twin);
+        }
+        ++reset;
+    });
+    LOGD("A newly hooked method may be inlined into %zu twins, their code was invalidated", reset);
+}
+
+bool DoHook(ArtMethod *target, ArtMethod *hook, ArtMethod *backup, bool newly_non_inlinable) {
     ScopedGCCriticalSection section(art::Thread::Current(), art::gc::kGcCauseDebugger,
                                     art::gc::kCollectorTypeDebugger);
     ScopedSuspendAll suspend("LSPlant Hook", false);
@@ -546,6 +678,20 @@ bool DoHook(ArtMethod *target, ArtMethod *hook, ArtMethod *backup) {
         target->SetNonCompilable();
 
         target->SetEntryPoint(entrypoint);
+
+        if (GetAndroidApiLevel() < __ANDROID_API_O__ && !backup->IsNative()) {
+            backup->SetData(nullptr);
+            if (IsInJitCodeCache(backup->GetEntryPoint())) {
+                ClassLinker::SetEntryPointsToInterpreter(backup);
+            }
+        }
+
+        if (newly_non_inlinable) {
+            JitCodeCache::AdvanceInlineEpoch();
+            if (HasTwins()) {
+                InvalidateTwinCodeSuspended();
+            }
+        }
 
         LOGV("Done hook: target(%p:0x%x) -> %p; backup(%p:0x%x) -> %p; hook(%p:0x%x) -> %p", target,
              target->GetAccessFlags(), target->GetEntryPoint(), backup, backup->GetAccessFlags(),
@@ -677,6 +823,12 @@ using ::lsplant::IsHooked;
         return nullptr;
     }
 
+    bool compilable = !is_proxy && ResolveCompilable(env, target_method, target);
+    bool newly_non_inlinable = target->HasCompileControl() && !target->IsMarkedNonCompilable();
+    if (GetAndroidApiLevel() < __ANDROID_API_O__) {
+        IsInJitCodeCache(nullptr);
+    }
+
     ScopedLocalRef<jclass> built_class{env};
     {
         auto callback_name =
@@ -732,7 +884,7 @@ using ::lsplant::IsHooked;
         return nullptr;
     }
 
-    if (DoHook(target, hook, backup)) {
+    if (DoHook(target, hook, backup, newly_non_inlinable)) {
         std::apply(
             [backup_method, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
                 ((*v == target_method_id &&
@@ -746,7 +898,9 @@ using ::lsplant::IsHooked;
             global_backup,
             global_hook_class,
             backup_method,
-            backup
+            backup,
+            target->GetEntryPoint(),
+            compilable
         );
         if (!is_proxy) [[likely]] {
             RecordJitMovement(target, backup);
@@ -762,6 +916,141 @@ using ::lsplant::IsHooked;
     env->DeleteGlobalRef(global_hook_class);
     return nullptr;
 }
+
+[[maybe_unused]] bool Retarget(JNIEnv *env, jobject target_method, jobject hook_method) {
+    if (!target_method || !JNI_IsInstanceOf(env, target_method, executable)) {
+        LOGE("target method is not an executable");
+        return false;
+    }
+    auto *target = ArtMethod::FromReflectedMethod(env, target_method);
+    void *entry = HookEntryOf(target);
+    if (!entry) {
+        LOGE("Unable to retarget a method that is not hooked");
+        return false;
+    }
+    if (hook_method) {
+        if (!JNI_IsInstanceOf(env, hook_method, executable)) {
+            LOGE("hook method is not an executable");
+            return false;
+        }
+        auto *hook = ArtMethod::FromReflectedMethod(env, hook_method);
+        if (!hook->IsStatic() || hook->IsNative() || target->IsNative() || target->IsConstructor()) {
+            LOGE("hook method must be a static non-native method for a non-native target");
+            return false;
+        }
+        std::string expected = ExpectedStaticShorty(env, target_method, target);
+        std::string_view hook_shorty = ArtMethod::GetMethodShorty(env, hook_method);
+        if (expected.empty() || hook_shorty != expected) {
+            LOGE("hook method shorty %s does not match %s", hook_shorty.data(), expected.c_str());
+            return false;
+        }
+        entry = CachedTrampolineFor(hook);
+        if (!entry) {
+            LOGE("Failed to generate trampoline");
+            return false;
+        }
+    }
+    ScopedGCCriticalSection section(art::Thread::Current(), art::gc::kGcCauseDebugger,
+                                    art::gc::kCollectorTypeDebugger);
+    ScopedSuspendAll suspend("LSPlant Retarget", false);
+    if (HookEntryOf(target) == nullptr) {
+        return false;
+    }
+    target->SetEntryPoint(entry);
+    return true;
+}
+
+[[maybe_unused]] OriginalRoute RedirectToOriginal(JNIEnv *env, jobject from_method,
+                                                  jobject target_method, jobject twin_method) {
+    if (!from_method || !JNI_IsInstanceOf(env, from_method, executable) || !target_method ||
+        !JNI_IsInstanceOf(env, target_method, executable)) {
+        LOGE("redirect needs two executables");
+        return OriginalRoute::kNone;
+    }
+    auto *from = ArtMethod::FromReflectedMethod(env, from_method);
+    auto *target = ArtMethod::FromReflectedMethod(env, target_method);
+    auto *backup = IsHooked(target);
+    if (!backup) {
+        LOGE("Unable to redirect to the original of a method that is not hooked");
+        return OriginalRoute::kNone;
+    }
+    if (!from->IsStatic() || from->IsNative() || target->IsNative() || IsHooked(from, true) ||
+        IsBackup(from)) {
+        LOGE("redirect source must be a plain static method and the target must not be native");
+        return OriginalRoute::kNone;
+    }
+    std::string expected = ExpectedStaticShorty(env, target_method, target);
+    std::string_view from_shorty = ArtMethod::GetMethodShorty(env, from_method);
+    if (expected.empty() || from_shorty != expected) {
+        LOGE("redirect source shorty %s does not match %s", from_shorty.data(), expected.c_str());
+        return OriginalRoute::kNone;
+    }
+
+    ArtMethod *slot = nullptr;
+    jobject slot_class = nullptr;
+    void *slot_entry = nullptr;
+    const bool wants_twin = twin_method && JNI_IsInstanceOf(env, twin_method, executable);
+    if (wants_twin && !TwinOf(target).twin) {
+        auto *candidate = ArtMethod::FromReflectedMethod(env, twin_method);
+        std::string_view twin_shorty = ArtMethod::GetMethodShorty(env, twin_method);
+        if (candidate != from && candidate->IsStatic() && !candidate->IsNative() &&
+            !IsHooked(candidate, true) && !IsBackup(candidate) && twin_shorty == expected) {
+            slot_class = JNI_NewGlobalRef(
+                env, JNI_Cast<jclass>(
+                         JNI_CallObjectMethod(env, twin_method, method_get_declaring_class)));
+            slot_entry = slot_class ? CachedTrampolineFor(candidate) : nullptr;
+            if (slot_entry) {
+                slot = candidate;
+            }
+        }
+    }
+
+    static std::mutex redirect_lock;
+    std::lock_guard lk(redirect_lock);
+    void *backup_entry = CachedTrampolineFor(backup);
+    bool created = false;
+    auto route = OriginalRoute::kNone;
+    if (backup_entry) {
+        ScopedGCCriticalSection section(art::Thread::Current(), art::gc::kGcCauseDebugger,
+                                        art::gc::kCollectorTypeDebugger);
+        ScopedSuspendAll suspend("LSPlant Redirect", false);
+        if (IsHooked(target) == backup) {
+            void *entry = backup_entry;
+            route = OriginalRoute::kBackup;
+            if (wants_twin && WasCompilable(target) && !IsDeoptimized(target) &&
+                JitCodeCache::TracksInlining()) {
+                if (auto twin = TwinOf(target); twin.twin) {
+                    entry = twin.entry;
+                    route = OriginalRoute::kTwin;
+                } else if (slot && ClassLinker::IsInterpreterEntry(backup->GetEntryPoint())) {
+                    slot->CopyFrom(backup);
+                    slot->SetCompilable();
+                    if (GetAndroidApiLevel() <= __ANDROID_API_R__) {
+                        slot->SetData(nullptr);
+                    }
+                    twins_.insert({target, TwinInfo{slot, slot_entry}});
+                    twin_methods_.insert(slot);
+                    created = true;
+                    entry = slot_entry;
+                    route = OriginalRoute::kTwin;
+                }
+            }
+            from->SetNonIntrinsic();
+            from->SetNonCompilable();
+            from->ClearFastInterpretFlag();
+            from->SetEntryPoint(entry);
+        }
+    }
+    if (slot_class && !created) {
+        env->DeleteGlobalRef(slot_class);
+    }
+    if (created) {
+        LOGD("Created a compilable twin %p of %p for its original", slot, target);
+    }
+    return route;
+}
+
+[[maybe_unused]] bool CollectJitCode() { return JitCodeCache::Collect(); }
 
 [[maybe_unused]] bool UnHook(JNIEnv *env, jobject target_method) {
     if (!target_method || !JNI_IsInstanceOf(env, target_method, executable)) {

@@ -121,6 +121,47 @@ struct InitInfo {
                                                                      jobject hooker_object,
                                                                      jobject callback_method);
 
+/// \brief Make a hooked method run \p hook_method directly instead of its hooker stub.
+/// \param[in] env The Java environment.
+/// \param[in] target_method The method previously hooked by #Hook().
+/// \param[in] hook_method A static method whose parameters are the receiver of \p target_method
+/// (for non-static targets) followed by its parameters, with the same return type, or null to
+/// return to the hooker stub.
+/// \return Indicate whether the entry point was switched.
+[[nodiscard, maybe_unused, gnu::visibility("default")]] bool Retarget(JNIEnv *env,
+                                                                      jobject target_method,
+                                                                      jobject hook_method);
+
+/// \brief Where a method redirected by #RedirectToOriginal() runs the original code.
+enum class OriginalRoute {
+    /// The method was not redirected.
+    kNone = 0,
+    /// The backup method: it keeps the code the target had when it was hooked and is never compiled.
+    kBackup = 1,
+    /// A compilable copy of the original that the JIT manages like any other method.
+    kTwin = 2,
+};
+
+/// \brief Make a static method run the original code of a hooked method.
+/// \param[in] env The Java environment.
+/// \param[in] from_method A static method of an initialized class whose parameters are the
+/// receiver of \p target_method (for non-static targets) followed by its parameters.
+/// \param[in] target_method The method previously hooked by #Hook().
+/// \param[in] twin_method A spare static method with the signature of \p from_method, or null.
+/// When the backup still runs in the interpreter, this method is overwritten with a compilable
+/// copy of the original and its class is kept alive for the life of the process. A copy made for
+/// \p target_method earlier is reused. Null always selects the backup.
+/// \return Where \p from_method now leads.
+/// \note The redirect is lost if the runtime resets the entry point of \p from_method; its own
+/// code should stay a correct fallback.
+[[nodiscard, maybe_unused, gnu::visibility("default")]] OriginalRoute RedirectToOriginal(
+    JNIEnv *env, jobject from_method, jobject target_method, jobject twin_method);
+
+/// \brief Run a collection of the JIT code cache on the calling thread.
+/// \return false when the code cache has not been seen yet or cannot be collected.
+/// \note Meant for tests that need the collection at a chosen moment.
+[[nodiscard, maybe_unused, gnu::visibility("default")]] bool CollectJitCode();
+
 /// \brief Unhook a Java function that is previously hooked.
 /// \param[in] env The Java environment.
 /// \param[in] target_method The target method that is previously hooked.
