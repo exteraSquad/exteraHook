@@ -101,6 +101,108 @@ public class ApiTargets {
         return "original:" + value;
     }
 
+    public static long wide(long value, double scale, int shift) {
+        return (long) (value * scale) + shift;
+    }
+
+    public double mixed(String label, double value, boolean negate, char suffix) {
+        calls++;
+        double result = name.length() + label.length() + value;
+        return negate ? -result : result + suffix;
+    }
+
+    public static void sink(String value) {
+        trace.add("sink:" + value);
+    }
+
+    public static int heavyCold(int value) {
+        int result = value;
+        for (int i = 0; i < 64; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int heavyWarm(int value) {
+        int result = value;
+        for (int i = 0; i < 64; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int compiledOriginal(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int compiledOriginalOff(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int churn0(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int churn1(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int churn2(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int churn3(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static int loopReference(int value) {
+        int result = value;
+        for (int i = 0; i < 48; i++) {
+            result = result * 31 + i;
+        }
+        return result;
+    }
+
+    public static long heavyLoop(boolean cold, int count) {
+        long sum = 0;
+        for (int i = 0; i < count; i++) {
+            sum += cold ? heavyCold(i) : heavyWarm(i);
+        }
+        return sum;
+    }
+
+    public static Object identity(Object value) {
+        return value;
+    }
+
+    public static String failing(String value) {
+        throw new IllegalStateException("original:" + value);
+    }
+
     public static native boolean unboundNative();
 
     public abstract static class Abstract {

@@ -36,6 +36,11 @@ constexpr const char *kDispatchDescriptor = "Lcom/exteragram/hook/partial/Partia
 constexpr const char *kDispatchCall = "call";
 constexpr const char *kDispatchAccess = "access";
 constexpr const char *kBodyName = "body";
+constexpr const char *kOriginalName = "orig";
+constexpr const char *kTwinName = "twin";
+constexpr const char *kInitKind = "init";
+constexpr const char *kNewKind = "new";
+constexpr const char *kInitName = "<init>";
 constexpr const char *kInvokerDescriptor = "Lcom/exteragram/hook/partial/PartialInvoker;";
 constexpr const char *kInvokeName = "invoke";
 constexpr dex::u4 kBridgeLocals = 6;
@@ -105,9 +110,11 @@ bool IsRange(dex::Opcode opcode) {
 class RefCollector : public lir::Visitor {
 public:
     std::vector<MemberRef> refs;
+    const std::set<lir::Bytecode *> *delegations = nullptr;
 
     bool Visit(lir::Bytecode *bytecode) override {
         opcode_ = bytecode->opcode;
+        delegation_ = delegations != nullptr && delegations->count(bytecode) != 0;
         for (auto *operand : bytecode->operands) {
             operand->Accept(this);
         }
@@ -122,7 +129,7 @@ public:
     }
 
     bool Visit(lir::Method *method) override {
-        const char *kind = InvokeKind(opcode_);
+        const char *kind = delegation_ ? kInitKind : InvokeKind(opcode_);
         if (kind == nullptr) {
             return true;
         }
@@ -166,6 +173,7 @@ private:
     }
 
     dex::Opcode opcode_ = dex::OP_NOP;
+    bool delegation_ = false;
     std::set<std::tuple<char, std::string, std::string, std::string, std::string>> seen_;
 };
 
@@ -248,6 +256,79 @@ dex::u4 RegisterOf(lir::Operand *operand) {
     return reader.reg;
 }
 
+class SingleRegisterProbe : public lir::Visitor {
+public:
+    bool found = false;
+    dex::u4 reg = 0;
+
+    bool Visit(lir::VReg *vreg) override {
+        found = true;
+        reg = vreg->reg;
+        return true;
+    }
+
+    bool Visit(lir::VRegPair *pair) override {
+        found = true;
+        reg = pair->base_reg;
+        return true;
+    }
+};
+
+bool OnlyReadsFirstRegister(dex::Opcode opcode) {
+    return (opcode >= dex::OP_IPUT && opcode <= dex::OP_IPUT_SHORT) ||
+           (opcode >= dex::OP_SPUT && opcode <= dex::OP_SPUT_SHORT) ||
+           (opcode >= dex::OP_APUT && opcode <= dex::OP_APUT_SHORT) ||
+           (opcode >= dex::OP_IF_EQ && opcode <= dex::OP_IF_LEZ) ||
+           opcode == dex::OP_RETURN || opcode == dex::OP_RETURN_WIDE || opcode == dex::OP_RETURN_OBJECT ||
+           opcode == dex::OP_THROW || opcode == dex::OP_MONITOR_ENTER || opcode == dex::OP_MONITOR_EXIT ||
+           opcode == dex::OP_CHECK_CAST || opcode == dex::OP_PACKED_SWITCH || opcode == dex::OP_SPARSE_SWITCH ||
+           opcode == dex::OP_FILL_ARRAY_DATA;
+}
+
+bool IsInitInvoke(lir::Bytecode *bytecode) {
+    if (bytecode->opcode != dex::OP_INVOKE_DIRECT && bytecode->opcode != dex::OP_INVOKE_DIRECT_RANGE) {
+        return false;
+    }
+    return std::strcmp(bytecode->CastOperand<lir::Method>(1)->ir_method->name->c_str(), kInitName) == 0;
+}
+
+std::set<lir::Bytecode *> DelegationsOf(const std::vector<lir::Bytecode *> &bytecodes, ir::EncodedMethod *method) {
+    std::set<lir::Bytecode *> delegations;
+    if ((method->access_flags & dex::kAccConstructor) == 0 || (method->access_flags & dex::kAccStatic) != 0) {
+        return delegations;
+    }
+    std::set<dex::u4> aliases = {static_cast<dex::u4>(method->code->registers - method->code->ins_count)};
+    for (auto *bytecode : bytecodes) {
+        const dex::Opcode opcode = bytecode->opcode;
+        if (opcode == dex::OP_MOVE_OBJECT || opcode == dex::OP_MOVE_OBJECT_FROM16 ||
+            opcode == dex::OP_MOVE_OBJECT_16) {
+            const dex::u4 to = RegisterOf(bytecode->operands[0]);
+            if (aliases.count(RegisterOf(bytecode->operands[1])) != 0) {
+                aliases.insert(to);
+            } else {
+                aliases.erase(to);
+            }
+            continue;
+        }
+        if (IsInitInvoke(bytecode)) {
+            const auto registers = RegistersOf(bytecode->operands[0]);
+            if (!registers.empty() && aliases.count(registers[0]) != 0) {
+                delegations.insert(bytecode);
+            }
+            continue;
+        }
+        if (bytecode->operands.empty() || OnlyReadsFirstRegister(opcode)) {
+            continue;
+        }
+        SingleRegisterProbe probe;
+        bytecode->operands[0]->Accept(&probe);
+        if (probe.found) {
+            aliases.erase(probe.reg);
+        }
+    }
+    return delegations;
+}
+
 struct Located {
     std::string error;
     std::shared_ptr<ir::DexFile> dex_ir;
@@ -292,8 +373,8 @@ Located Locate(dex::Reader &reader, const MethodSpec &target) {
         located.error = "method " + target.name + target.signature + " is not declared in " + target.owner;
     } else if (located.method->code == nullptr) {
         located.error = "method " + target.name + target.signature + " has no code";
-    } else if ((located.method->access_flags & dex::kAccConstructor) != 0) {
-        located.error = "constructors are not supported";
+    } else if (target.name == "<clinit>") {
+        located.error = "static initializers are not supported";
     }
     return located;
 }
@@ -341,7 +422,7 @@ dex::Opcode RangeInvokeFor(const std::string &kind) {
     if (kind == "virtual") {
         return dex::OP_INVOKE_VIRTUAL_RANGE;
     }
-    if (kind == "direct") {
+    if (kind == "direct" || kind == kNewKind) {
         return dex::OP_INVOKE_DIRECT_RANGE;
     }
     if (kind == "interface") {
@@ -498,7 +579,7 @@ public:
     }
 
     ir::Class *Invoker(const std::string &descriptor, dex::Opcode opcode, ir::MethodDecl *target,
-                       ir::Type *receiver_type, const std::vector<ir::Type *> &params) {
+                       ir::Type *receiver_type, const std::vector<ir::Type *> &params, bool construct = false) {
         auto *type = builder_.GetType(descriptor.c_str());
         auto *invoker = dex_ir_->Alloc<ir::Class>();
         invoker->type = type;
@@ -551,7 +632,10 @@ public:
         lir::CodeIr code_ir(method, dex_ir_);
         Emitter emit(&code_ir);
         dex::u4 slot = 1;
-        if (receiver_type != nullptr) {
+        if (construct) {
+            emit.Append(dex::OP_NEW_INSTANCE, {emit.Reg(slot), emit.Type(receiver_type)});
+            slot++;
+        } else if (receiver_type != nullptr) {
             emit.Append(dex::OP_MOVE_OBJECT_FROM16, {emit.Reg(slot), emit.Reg(receiver_in)});
             if (receiver_type != object_type_) {
                 emit.Append(dex::OP_CHECK_CAST, {emit.Reg(slot), emit.Type(receiver_type)});
@@ -589,7 +673,11 @@ public:
         ir::Type *return_type = target->prototype->return_type;
         switch (return_type->GetCategory()) {
             case ir::Type::Category::Void:
-                emit.Append(dex::OP_CONST, {emit.Reg(0), emit.Const(0)});
+                if (construct) {
+                    emit.Append(dex::OP_MOVE_OBJECT, {emit.Reg(0), emit.Reg(1)});
+                } else {
+                    emit.Append(dex::OP_CONST, {emit.Reg(0), emit.Const(0)});
+                }
                 break;
             case ir::Type::Category::Reference:
                 emit.Append(dex::OP_MOVE_RESULT_OBJECT, {emit.Reg(0)});
@@ -678,7 +766,11 @@ ScanResult Scan(const uint8_t *image, size_t size, const MethodSpec &target) {
     }
     result.is_static = (located.method->access_flags & dex::kAccStatic) != 0;
     lir::CodeIr code_ir(located.method, located.dex_ir);
+    BytecodeCollector bytecodes;
+    code_ir.Accept(&bytecodes);
+    const auto delegations = DelegationsOf(bytecodes.bytecodes, located.method);
     RefCollector collector;
+    collector.delegations = &delegations;
     code_ir.Accept(&collector);
     result.refs = std::move(collector.refs);
     return result;
@@ -771,6 +863,7 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
         }
 
         std::vector<int> seen(request.sites.size(), 0);
+        const auto delegations = DelegationsOf(collector.bytecodes, original);
 
         const bool pass_caller = !is_static;
         const bool field_sites = std::any_of(request.sites.begin(), request.sites.end(),
@@ -882,6 +975,13 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
                 const std::string owner = decl->parent->descriptor->c_str();
                 const std::string name = decl->name->c_str();
                 const std::string signature = decl->prototype->Signature();
+                const bool delegation = delegations.count(bytecode) != 0;
+                const bool construction = !delegation && IsInitInvoke(bytecode);
+                if (delegation) {
+                    kind = kInitKind;
+                } else if (construction) {
+                    kind = kNewKind;
+                }
                 const bool has_receiver = std::strcmp(kind, "static") != 0;
                 ir::MethodDecl *bridge = nullptr;
                 bool from_site = false;
@@ -896,8 +996,8 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
                     if (bridge != nullptr || (site.occurrence >= 0 && site.occurrence != position)) {
                         continue;
                     }
-                    if (name == "<init>") {
-                        result.error = "constructor call sites are not supported";
+                    if (delegation) {
+                        result.error = "the super or this call of a constructor cannot be hooked as a call site";
                         return result;
                     }
                     if (!site.kind.empty() && site.kind != kind) {
@@ -912,8 +1012,9 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
                     auto &cached = site_bridges[site.id];
                     if (cached == nullptr) {
                         cached = generator.Bridge("site$" + std::to_string(site.id), kDispatchCall, site.id,
-                                                  has_receiver, ParamsOf(decl->prototype),
-                                                  decl->prototype->return_type, pass_caller);
+                                                  has_receiver && !construction, ParamsOf(decl->prototype),
+                                                  construction ? decl->parent : decl->prototype->return_type,
+                                                  pass_caller);
                     }
                     bridge = cached;
                     from_site = true;
@@ -939,11 +1040,32 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
                 }
 
                 if (bridge != nullptr) {
-                    if (from_site && pass_caller) {
+                    const bool creates = from_site && construction;
+                    if (creates) {
+                        const auto flat = RegistersOf(bytecode->operands[0]);
+                        auto *result_move = emit.Make(dex::OP_MOVE_RESULT_OBJECT, {emit.Reg(flat[0])});
+                        if (bytecode->next == nullptr) {
+                            code_ir.instructions.push_back(result_move);
+                        } else {
+                            code_ir.instructions.InsertBefore(bytecode->next, result_move);
+                        }
+                    }
+                    if (creates && !pass_caller) {
+                        const auto flat = RegistersOf(bytecode->operands[0]);
+                        if (IsRange(bytecode->opcode)) {
+                            bytecode->opcode = dex::OP_INVOKE_STATIC_RANGE;
+                            bytecode->operands[0] = emit.Range(flat[0] + 1, static_cast<int>(flat.size()) - 1);
+                        } else {
+                            bytecode->opcode = dex::OP_INVOKE_STATIC;
+                            bytecode->operands[0] = emit.List(std::vector<dex::u4>(flat.begin() + 1, flat.end()));
+                        }
+                    } else if (from_site && pass_caller) {
                         const auto flat = RegistersOf(bytecode->operands[0]);
                         dex::u4 slot = caller_reg + 1;
                         size_t index = 0;
-                        if (has_receiver) {
+                        if (creates) {
+                            index++;
+                        } else if (has_receiver) {
                             code_ir.instructions.InsertBefore(
                                     bytecode, emit.Make(dex::OP_MOVE_OBJECT_16, {emit.Reg(slot++), emit.Reg(flat[index++])}));
                         }
@@ -1127,7 +1249,8 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
         }
         ir::MethodDecl *decl = site_targets[site.id];
         generator.Invoker(base + "$Site" + std::to_string(site.id) + ";", RangeInvokeFor(site.kind), decl,
-                          site.kind == "static" ? nullptr : decl->parent, ParamsOf(decl->prototype));
+                          site.kind == "static" ? nullptr : decl->parent, ParamsOf(decl->prototype),
+                          site.kind == kNewKind);
     }
 
     MallocAllocator allocator;
@@ -1140,6 +1263,85 @@ PatchResult Patch(const uint8_t *image, size_t size, PatchRequest &request) {
     }
     result.image.assign(new_image, new_image + new_size);
     allocator.Free(new_image);
+    return result;
+}
+
+
+OriginalResult BuildOriginal(const OriginalRequest &request) {
+    OriginalResult result;
+    const std::string &shorty = request.shorty;
+    const auto descriptor = request.generated_class;
+    if (shorty.empty() || descriptor.size() < 3 || descriptor.front() != 'L' || descriptor.back() != ';') {
+        result.error = "malformed original request";
+        return result;
+    }
+    static const dex::u1 kMagic[] = {'d', 'e', 'x', '\n', '0', '3', '5', '\0'};
+    auto dex_ir = std::make_shared<ir::DexFile>();
+    dex_ir->magic = slicer::MemView(kMagic, sizeof(kMagic));
+
+    ir::Builder builder(dex_ir);
+    auto *object_type = builder.GetType(kObjectDescriptor);
+    auto type_of = [&](char c, bool allow_void) -> ir::Type * {
+        switch (c) {
+            case 'L':
+                return object_type;
+            case 'V':
+                return allow_void ? builder.GetType("V") : nullptr;
+            case 'Z':
+            case 'B':
+            case 'C':
+            case 'S':
+            case 'I':
+            case 'J':
+            case 'F':
+            case 'D':
+                return builder.GetType(std::string(1, c).c_str());
+            default:
+                return nullptr;
+        }
+    };
+    ir::Type *return_type = type_of(shorty[0], true);
+    std::vector<ir::Type *> params;
+    for (size_t i = 1; i < shorty.size(); i++) {
+        ir::Type *param = type_of(shorty[i], false);
+        if (param == nullptr) {
+            return_type = nullptr;
+            break;
+        }
+        params.push_back(param);
+    }
+    if (return_type == nullptr) {
+        result.error = "malformed shorty " + shorty;
+        return result;
+    }
+
+    auto *holder_type = builder.GetType(descriptor.c_str());
+    auto *holder = dex_ir->Alloc<ir::Class>();
+    holder->type = holder_type;
+    holder_type->class_def = holder;
+    holder->access_flags = dex::kAccPublic | dex::kAccFinal | dex::kAccSynthetic;
+    holder->super_class = object_type;
+    holder->orig_index = dex_ir->classes_indexes.AllocateIndex();
+    dex_ir->classes_map[holder->orig_index] = holder;
+
+    Generator generator(dex_ir, holder);
+    ir::MethodDecl *original = generator.Bridge(kOriginalName, kDispatchCall, request.id, !request.is_static, params,
+                                                return_type);
+    generator.Bridge(kTwinName, kDispatchCall, request.id, !request.is_static, params, return_type);
+    const std::string base = descriptor.substr(0, descriptor.size() - 1);
+    generator.Invoker(base + "$Invoker;", dex::OP_INVOKE_STATIC_RANGE, original,
+                      request.is_static ? nullptr : object_type, params);
+
+    MallocAllocator allocator;
+    size_t size = 0;
+    dex::Writer writer(dex_ir);
+    dex::u1 *image = writer.CreateImage(&allocator, &size, true);
+    if (image == nullptr) {
+        result.error = "dex writer failed";
+        return result;
+    }
+    result.image.assign(image, image + size);
+    allocator.Free(image);
     return result;
 }
 

@@ -25,6 +25,23 @@ object PartialHooks {
     var memoryImages: Boolean = true
 
     @JvmStatic
+    @Volatile
+    var directEntry: Boolean = true
+
+    @JvmStatic
+    @Volatile
+    var publishOverridableMethods: Boolean = false
+
+    @JvmStatic
+    fun publishedCount(): Int = Publications.publishedCount()
+
+    @JvmStatic
+    fun accessFlagsOffset(field: Boolean): Int {
+        NativeLibrary.ensureLoaded()
+        return PartialNative.flagsOffset(field)
+    }
+
+    @JvmStatic
     fun generationOf(inMethod: Method): PartialGeneration? = PartialEngine.generationOf(inMethod)
 
     @JvmStatic
@@ -34,6 +51,12 @@ object PartialHooks {
     fun entryPoint(method: Method): Long {
         NativeLibrary.ensureLoaded()
         return PartialNative.entryPoint(method)
+    }
+
+    @JvmStatic
+    fun collectJitCode(): Boolean {
+        NativeLibrary.ensureLoaded()
+        return PartialNative.collectJitCode()
     }
 
     @JvmStatic

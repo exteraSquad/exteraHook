@@ -37,6 +37,9 @@ class HookEngine(
     @Volatile
     var partial: PartialInstaller? = null
 
+    @Volatile
+    var accelerator: OriginalAccelerator? = null
+
     fun install(target: HookTarget, priority: Int, policy: ErrorPolicy, interceptor: Interceptor): HookHandle {
         if (target !is HookTarget.Method) {
             val installer = partial ?: throw HookException.Unsupported(target.member, "partial hooks are not available")
@@ -47,6 +50,7 @@ class HookEngine(
             val entry = Entry(interceptor, priority, sequence++, policy)
             records[member]?.let { existing ->
                 existing.add(entry)
+                syncDirect(existing)
                 return Handle(this, existing, entry)
             }
             val record = installRecord(target, member, entry)
@@ -54,12 +58,14 @@ class HookEngine(
         }
     }
 
-    internal fun pin(member: Member, terminal: Terminal) {
+    internal fun pin(member: Member, terminal: Terminal, direct: DirectEntry? = null) {
         val target = HookTarget.Method(member)
         validate(target)
         synchronized(lock) {
             val record = records[member] ?: installRecord(target, member, null)
             record.terminal = terminal
+            record.direct = direct
+            syncDirect(record)
         }
     }
 
@@ -67,9 +73,12 @@ class HookEngine(
         synchronized(lock) {
             val record = records[member] ?: return
             record.terminal = null
+            record.direct = null
+            syncDirect(record)
             if (record.entries.isEmpty()) {
                 records.remove(member)
                 backend.uninstall(member)
+                record.releaseAcceleration()
             }
         }
     }
@@ -133,18 +142,51 @@ class HookEngine(
         }
     }
 
-    fun deoptimize(member: Member): Boolean = backend.deoptimize(validate(HookTarget.Method(member)))
+    fun deoptimize(member: Member): Boolean {
+        val target = validate(HookTarget.Method(member))
+        synchronized(lock) {
+            records[member]?.releaseAcceleration()
+        }
+        return backend.deoptimize(target)
+    }
 
     internal fun remove(record: HookRecord, entry: Entry) {
         synchronized(lock) {
-            if (!record.remove(entry) || record.entries.isNotEmpty() || record.terminal != null) {
+            if (!record.remove(entry)) {
+                return
+            }
+            if (records[record.member] === record) {
+                syncDirect(record)
+            }
+            if (record.entries.isNotEmpty() || record.terminal != null) {
                 return
             }
             if (records[record.member] === record) {
                 records.remove(record.member)
                 backend.uninstall(record.member)
+                record.releaseAcceleration()
             }
         }
+    }
+
+    private fun syncDirect(record: HookRecord) {
+        val wanted = record.direct?.takeIf { record.entries.isEmpty() && record.terminal != null }
+        val active = record.activeDirect
+        if (wanted === active) {
+            return
+        }
+        try {
+            if (wanted != null && wanted.switch(true)) {
+                record.activeDirect = wanted
+                return
+            }
+            if (active != null && !active.switch(false)) {
+                reportFailure("Cannot return ${record.member} to its hook stub", IllegalStateException("retarget failed"))
+            }
+        } catch (t: Throwable) {
+            reportFailure("Cannot switch the entry point of ${record.member}", t)
+        }
+        record.activeDirect = null
     }
 
     internal fun isInstalled(record: HookRecord): Boolean = synchronized(lock) { records[record.member] === record }
@@ -161,7 +203,7 @@ class HookEngine(
         if (member !is Method && member !is Constructor<*>) {
             throw HookException.Unsupported(member, "not a method or constructor")
         }
-        if (Modifier.isAbstract(member.modifiers)) {
+        if (Modifier.isAbstract((member as Member).modifiers)) {
             throw HookException.Unsupported(member, "abstract methods have no code")
         }
         return member

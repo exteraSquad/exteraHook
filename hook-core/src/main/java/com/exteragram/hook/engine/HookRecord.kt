@@ -26,9 +26,13 @@ internal class Entry(
     val policy: ErrorPolicy,
 )
 
-internal fun interface Terminal {
+fun interface Terminal {
     @Throws(Throwable::class)
     fun invoke(thisObject: Any?, args: Array<Any?>): Any?
+}
+
+internal fun interface DirectEntry {
+    fun switch(enabled: Boolean): Boolean
 }
 
 internal class HookRecord(
@@ -43,8 +47,9 @@ internal class HookRecord(
         is HookTarget.FieldAccess -> target.field.type.takeIf { target.access == HookTarget.FieldAccess.Access.READ }
         is HookTarget.Instruction -> when (target.matcher) {
             is InstructionMatcher.ConstString -> String::class.java
-            is InstructionMatcher.ReturnValue -> target.inMethod.returnType
+            is InstructionMatcher.ReturnValue -> (target.inMethod as? Method)?.returnType
         }
+        is HookTarget.CallSite -> (member as? Method)?.returnType ?: member.declaringClass
         else -> (member as? Method)?.returnType
     }?.takeIf { it != Void.TYPE }
     private val boxedReturnType: Class<*>? = returnType?.let(::box)
@@ -56,6 +61,10 @@ internal class HookRecord(
     @Volatile
     var terminal: Terminal? = null
 
+    var direct: DirectEntry? = null
+
+    var activeDirect: DirectEntry? = null
+
     private val backupLock = Object()
 
     @Volatile
@@ -66,6 +75,22 @@ internal class HookRecord(
 
     @Volatile
     private var installingThread: Thread? = Thread.currentThread()
+
+    @Volatile
+    private var fastOriginal: OriginalCall? = null
+
+    @Volatile
+    private var originalCalls = 0
+
+    private val accelerationState = java.util.concurrent.atomic.AtomicInteger(ACCELERATION_IDLE)
+
+    private val parameterTypes: Array<Class<*>> = when (member) {
+        is Method -> member.parameterTypes
+        is java.lang.reflect.Constructor<*> -> member.parameterTypes
+        else -> emptyArray()
+    }
+
+    private val parameterBoxes: Array<Class<*>?> = Array(parameterTypes.size) { box(parameterTypes[it]) }
 
     fun add(entry: Entry) {
         entries = (entries + entry).sortedWith(ORDER).toTypedArray()
@@ -122,6 +147,83 @@ internal class HookRecord(
     }
 
     fun invokeOriginal(thisObject: Any?, args: Array<Any?>): Any? {
+        val fast = fastOriginal
+        if (fast != null) {
+            if (accepts(thisObject, args)) {
+                return fast.invoke(thisObject, args)
+            }
+        } else if (accelerationState.get() == ACCELERATION_IDLE && ++originalCalls >= OriginalAcceleration.threshold) {
+            accelerate()
+        }
+        return invokeReflectively(thisObject, args)
+    }
+
+    fun releaseAcceleration() {
+        accelerationState.set(ACCELERATION_DONE)
+        fastOriginal?.let {
+            fastOriginal = null
+            it.release()
+        }
+    }
+
+    private fun accelerate() {
+        if (!OriginalAcceleration.enabled || backup == null || java.lang.reflect.Proxy.isProxyClass(member.declaringClass)) {
+            return
+        }
+        val accelerator = engine.accelerator ?: return
+        if (!accelerationState.compareAndSet(ACCELERATION_IDLE, ACCELERATION_BUILDING)) {
+            return
+        }
+        try {
+            OriginalAcceleration.executor.execute { build(accelerator) }
+        } catch (t: Throwable) {
+            accelerationState.set(ACCELERATION_DONE)
+            engine.reportFailure("Cannot schedule a direct original call for $member", t)
+        }
+    }
+
+    private fun build(accelerator: OriginalAccelerator) {
+        val built = try {
+            accelerator.build(member) { receiver, args -> invokeReflectively(receiver, args) }
+        } catch (t: Throwable) {
+            engine.reportFailure("Cannot build a direct original call for $member", t)
+            null
+        }
+        if (built != null && accelerationState.compareAndSet(ACCELERATION_BUILDING, ACCELERATION_DONE)) {
+            fastOriginal = built
+            OriginalAcceleration.recordBuilt()
+            if (!engine.isInstalled(this)) {
+                releaseAcceleration()
+            }
+            return
+        }
+        accelerationState.set(ACCELERATION_DONE)
+        built?.release()
+    }
+
+    private fun accepts(thisObject: Any?, args: Array<Any?>): Boolean {
+        val types = parameterTypes
+        if (args.size != types.size) {
+            return false
+        }
+        if (!isStatic && !member.declaringClass.isInstance(thisObject)) {
+            return false
+        }
+        for (i in types.indices) {
+            val arg = args[i]
+            val boxed = parameterBoxes[i]
+            if (boxed != null) {
+                if (arg == null || arg.javaClass !== boxed) {
+                    return false
+                }
+            } else if (arg != null && !types[i].isInstance(arg)) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun invokeReflectively(thisObject: Any?, args: Array<Any?>): Any? {
         try {
             return awaitBackup().invoke(thisObject, *args)
         } catch (e: InvocationTargetException) {
@@ -183,6 +285,9 @@ internal class HookRecord(
 
     companion object {
         private const val BACKUP_TIMEOUT_MS = 1000L
+        private const val ACCELERATION_IDLE = 0
+        private const val ACCELERATION_BUILDING = 1
+        private const val ACCELERATION_DONE = 2
         private val EMPTY = emptyArray<Entry>()
         private val ORDER = compareByDescending<Entry> { it.priority }.thenBy { it.sequence }
 

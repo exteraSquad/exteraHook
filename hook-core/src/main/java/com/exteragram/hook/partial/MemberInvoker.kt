@@ -9,8 +9,10 @@
 
 package com.exteragram.hook.partial
 
+import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Member
 import java.lang.reflect.Method
 
 internal fun interface MemberInvoker {
@@ -30,9 +32,26 @@ internal object MemberInvokers {
                 }
             }
         }
-        val parameterTypes = method.parameterTypes
+        return nonvirtual(method, method.parameterTypes, method.returnType)
+    }
+
+    fun construct(constructor: Constructor<*>): MemberInvoker {
+        constructor.isAccessible = true
+        return MemberInvoker { _, args ->
+            try {
+                constructor.newInstance(*args)
+            } catch (e: InvocationTargetException) {
+                throw e.targetException
+            }
+        }
+    }
+
+    fun initializer(constructor: Constructor<*>): MemberInvoker =
+        nonvirtual(constructor, constructor.parameterTypes, Void.TYPE)
+
+    private fun nonvirtual(member: Member, parameterTypes: Array<Class<*>>, returnType: Class<*>): MemberInvoker {
         val shorty = buildString {
-            append(shortyOf(method.returnType))
+            append(shortyOf(returnType))
             parameterTypes.forEach { append(shortyOf(it)) }
         }
         return MemberInvoker { receiver, args ->
@@ -42,7 +61,7 @@ internal object MemberInvokers {
             }
             val out = LongArray(1)
             val result = PartialNative.invokeNonvirtual(
-                method, method.declaringClass, receiver, args, primitives, shorty, out
+                member, member.declaringClass, receiver, args, primitives, shorty, out
             )
             boxBits(shorty[0], out[0], result)
         }

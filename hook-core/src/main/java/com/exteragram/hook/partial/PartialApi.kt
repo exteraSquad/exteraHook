@@ -40,7 +40,7 @@ class PartialGenerationStats internal constructor(
 
 class PartialGeneration internal constructor(
     val number: Int,
-    val target: Method,
+    val target: java.lang.reflect.Member,
     val body: Method,
     internal val invoker: PartialInvoker,
     val strategy: AccessStrategy,

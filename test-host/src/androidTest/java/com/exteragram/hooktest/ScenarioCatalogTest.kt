@@ -10,6 +10,7 @@
 package com.exteragram.hooktest
 
 import android.content.Context
+import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.exteragram.hooktest.scenario.Area
 import com.exteragram.hooktest.scenario.HostEnvironment
@@ -29,7 +30,7 @@ class ScenarioCatalogTest(private val id: String) {
     fun scenario() {
         val scenario = requireNotNull(ScenarioCatalog.byId(id)) { "unknown scenario $id" }
         when (val result = runner.run(scenario)) {
-            is ScenarioResult.Passed -> Unit
+            is ScenarioResult.Passed -> result.log.forEach { Log.i("HookTestScenario", "$id: $it") }
             is ScenarioResult.Skipped -> Assume.assumeTrue(result.reason, false)
             is ScenarioResult.Failed -> throw AssertionError(
                 buildString {

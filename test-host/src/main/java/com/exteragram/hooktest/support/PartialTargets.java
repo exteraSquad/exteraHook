@@ -182,6 +182,21 @@ public class PartialTargets extends PartialOtherBase {
         return twice(value) + 1;
     }
 
+    public static int coldSite(int value) {
+        if (value < 0) {
+            return twice(value);
+        }
+        return value + 1;
+    }
+
+    public static long coldSiteLoop(int count) {
+        long sum = 0;
+        for (int i = 0; i < count; i++) {
+            sum += coldSite(i);
+        }
+        return sum;
+    }
+
     public static long hotLoop(int count) {
         long sum = 0;
         for (int i = 0; i < count; i++) {

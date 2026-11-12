@@ -22,6 +22,7 @@ namespace exterahook::runtime {
 namespace {
 
 constexpr std::string_view kJitGarbageCollectCache = "_ZN3art3jit12JitCodeCache19GarbageCollectCacheEPNS_6ThreadE";
+constexpr std::string_view kCompilerSymbolPrefix = "_ZN3art8HInliner";
 constexpr std::string_view kJitDoCollection = "_ZN3art3jit12JitCodeCache12DoCollectionEPNS_6ThreadE";
 
 #if defined(__LP64__)
@@ -75,6 +76,31 @@ void *ResolveWithShadowhook(std::string_view symbol, bool prefer_prefix, bool al
     return address;
 }
 
+void *ShadowhookCompilerHandle() {
+    static std::mutex mutex;
+    static void *handle = nullptr;
+    std::lock_guard<std::mutex> lock(mutex);
+    if (handle == nullptr) {
+        handle = shadowhook_dlopen("libart-compiler.so");
+    }
+    return handle;
+}
+
+void *ResolveCompilerSymbol(std::string_view symbol) {
+    void *handle = ShadowhookCompilerHandle();
+    if (handle == nullptr) {
+        LOGW("Cannot open libart-compiler.so through shadowhook");
+        return nullptr;
+    }
+    const std::string name(symbol);
+    void *address = shadowhook_dlsym_dynsym(handle, name.c_str());
+    if (address == nullptr) {
+        address = shadowhook_dlsym(handle, name.c_str());
+    }
+    LOGI("compiler symbol %s -> %p", name.c_str(), address);
+    return address;
+}
+
 void *ResolveOne(std::string_view symbol, bool prefer_prefix) {
     const ElfImage *image = ArtImage();
     if (image != nullptr) {
@@ -99,6 +125,9 @@ const ElfImage *ArtImage() {
 }
 
 void *ResolveArtSymbol(std::string_view symbol, bool prefer_prefix) {
+    if (symbol.starts_with(kCompilerSymbolPrefix)) {
+        return ResolveCompilerSymbol(symbol);
+    }
     void *address = ResolveOne(symbol, prefer_prefix);
     const bool is_jit_gc = symbol == kJitGarbageCollectCache;
     if (address == nullptr && is_jit_gc) {

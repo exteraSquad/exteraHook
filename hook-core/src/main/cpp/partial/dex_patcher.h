@@ -65,6 +65,20 @@ struct PatchResult {
     std::vector<uint8_t> image;
 };
 
+struct OriginalRequest {
+    std::string generated_class;
+    std::string shorty;
+    bool is_static = false;
+    int id = 0;
+};
+
+struct OriginalResult {
+    std::string error;
+    std::vector<uint8_t> image;
+};
+
+OriginalResult BuildOriginal(const OriginalRequest &request);
+
 bool ContainsClass(const uint8_t *image, size_t size, const std::string &descriptor);
 
 ScanResult Scan(const uint8_t *image, size_t size, const MethodSpec &target);

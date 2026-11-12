@@ -48,7 +48,7 @@ void DelayAfterPatch() {
 }
 
 bool ShouldFailHook() {
-    static const long allowed = ReadProperty("debug.exterahook.fail_hooks_after", -1);
+    static const long allowed = ReadProperty("debug.exterahook.fail_after", -1);
     static std::atomic<long> installed{0};
     return allowed >= 0 && installed.fetch_add(1, std::memory_order_relaxed) >= allowed;
 }

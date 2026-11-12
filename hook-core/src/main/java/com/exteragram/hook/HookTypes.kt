@@ -23,8 +23,8 @@ sealed class HookTarget {
 
     @ExperimentalPartialHooks
     data class CallSite(
-        val inMethod: java.lang.reflect.Method,
-        val callee: java.lang.reflect.Method,
+        val inMethod: Member,
+        val callee: Member,
         val occurrence: Int = ALL_OCCURRENCES,
     ) : HookTarget() {
         override val member: Member get() = callee
@@ -32,7 +32,7 @@ sealed class HookTarget {
 
     @ExperimentalPartialHooks
     data class FieldAccess(
-        val inMethod: java.lang.reflect.Method,
+        val inMethod: Member,
         val field: java.lang.reflect.Field,
         val access: Access,
         val occurrence: Int = ALL_OCCURRENCES,
@@ -47,7 +47,7 @@ sealed class HookTarget {
 
     @ExperimentalPartialHooks
     data class Instruction(
-        val inMethod: java.lang.reflect.Method,
+        val inMethod: Member,
         val matcher: InstructionMatcher,
     ) : HookTarget() {
         override val member: Member get() = inMethod
@@ -60,8 +60,8 @@ sealed class HookTarget {
         @JvmOverloads
         @ExperimentalPartialHooks
         fun callSite(
-            inMethod: java.lang.reflect.Method,
-            callee: java.lang.reflect.Method,
+            inMethod: Member,
+            callee: Member,
             occurrence: Int = ALL_OCCURRENCES,
         ): HookTarget = CallSite(inMethod, callee, occurrence)
 
@@ -69,7 +69,7 @@ sealed class HookTarget {
         @JvmOverloads
         @ExperimentalPartialHooks
         fun fieldRead(
-            inMethod: java.lang.reflect.Method,
+            inMethod: Member,
             field: java.lang.reflect.Field,
             occurrence: Int = ALL_OCCURRENCES,
         ): HookTarget = FieldAccess(inMethod, field, FieldAccess.Access.READ, occurrence)
@@ -78,14 +78,14 @@ sealed class HookTarget {
         @JvmOverloads
         @ExperimentalPartialHooks
         fun fieldWrite(
-            inMethod: java.lang.reflect.Method,
+            inMethod: Member,
             field: java.lang.reflect.Field,
             occurrence: Int = ALL_OCCURRENCES,
         ): HookTarget = FieldAccess(inMethod, field, FieldAccess.Access.WRITE, occurrence)
 
         @JvmStatic
         @ExperimentalPartialHooks
-        fun instruction(inMethod: java.lang.reflect.Method, matcher: InstructionMatcher): HookTarget =
+        fun instruction(inMethod: Member, matcher: InstructionMatcher): HookTarget =
             Instruction(inMethod, matcher)
     }
 }

@@ -24,6 +24,14 @@ bool AddFieldAccessFlags(JNIEnv *env, jobject field, uint32_t flags, uint32_t mo
 
 bool AddClassAccessFlags(JNIEnv *env, jclass clazz, uint32_t flags);
 
+bool RemoveMethodPublicFlag(JNIEnv *env, jobject executable, uint32_t modifiers);
+
+bool RemoveFieldPublicFlag(JNIEnv *env, jobject field, uint32_t modifiers);
+
+bool RemoveClassPublicFlag(JNIEnv *env, jclass clazz);
+
+int AccessFlagsOffset(JNIEnv *env, bool field);
+
 int64_t ReadMethodAccessFlags(JNIEnv *env, jobject executable);
 
 int64_t ReadEntryPoint(JNIEnv *env, jobject executable);

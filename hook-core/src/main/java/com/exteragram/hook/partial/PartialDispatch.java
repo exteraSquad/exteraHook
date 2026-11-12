@@ -9,6 +9,7 @@
 
 package com.exteragram.hook.partial;
 
+import java.util.ArrayDeque;
 import java.util.Arrays;
 
 public final class PartialDispatch {
@@ -23,6 +24,7 @@ public final class PartialDispatch {
     private static final Object lock = new Object();
     private static volatile CallTarget[] calls = new CallTarget[0];
     private static volatile Target[] accessors = new Target[0];
+    private static final ArrayDeque<Integer> freeCalls = new ArrayDeque<>();
 
     private PartialDispatch() {
     }
@@ -35,8 +37,20 @@ public final class PartialDispatch {
         return accessors[id].dispatch(receiver, args);
     }
 
+    private static volatile Object fenced;
+
+    static void fence(Object guard) {
+        if (guard == fenced) {
+            fenced = null;
+        }
+    }
+
     static int reserveCall() {
         synchronized (lock) {
+            Integer free = freeCalls.poll();
+            if (free != null) {
+                return free;
+            }
             calls = Arrays.copyOf(calls, calls.length + 1);
             return calls.length - 1;
         }
@@ -47,6 +61,15 @@ public final class PartialDispatch {
             CallTarget[] copy = calls.clone();
             copy[id] = target;
             calls = copy;
+        }
+    }
+
+    static void releaseCall(int id) {
+        synchronized (lock) {
+            CallTarget[] copy = calls.clone();
+            copy[id] = null;
+            calls = copy;
+            freeCalls.add(id);
         }
     }
 

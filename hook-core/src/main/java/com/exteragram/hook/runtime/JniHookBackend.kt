@@ -9,6 +9,7 @@
 
 package com.exteragram.hook.runtime
 
+import android.os.Build
 import android.util.Log
 import com.exteragram.hook.HookException
 import com.exteragram.hook.HookLogger
@@ -17,8 +18,10 @@ import com.exteragram.hook.engine.HookBackend
 import com.exteragram.hook.engine.HookEngine
 import com.exteragram.hook.engine.TargetVerdict
 import com.exteragram.hook.engine.Trampoline
+import com.exteragram.hook.partial.OriginalInvokers
 import com.exteragram.hook.partial.PartialEngine
 import org.lsposed.hiddenapibypass.HiddenApiBypass
+import java.io.File
 import java.lang.reflect.Constructor
 import java.lang.reflect.Member
 import java.lang.reflect.Method
@@ -50,6 +53,18 @@ object NativeLibrary {
             }
         }
         loaded = true
+        dropRuntimeImage()
+    }
+
+    private fun dropRuntimeImage() {
+        if (Build.VERSION.SDK_INT < 34) {
+            return
+        }
+        try {
+            val cache = System.getProperty("java.io.tmpdir") ?: return
+            File(cache, "oat_primary").takeIf { it.isDirectory }?.deleteRecursively()
+        } catch (_: Throwable) {
+        }
     }
 }
 
@@ -81,7 +96,12 @@ object Runtimes {
     val backend: JniHookBackend by lazy { JniHookBackend() }
 
     @JvmStatic
-    val engine: HookEngine by lazy { HookEngine(backend) { currentLogger }.also { it.partial = PartialEngine } }
+    val engine: HookEngine by lazy {
+        HookEngine(backend) { currentLogger }.also {
+            it.partial = PartialEngine
+            it.accelerator = OriginalInvokers
+        }
+    }
 
     @JvmStatic
     fun setLogger(logger: HookLogger?) {

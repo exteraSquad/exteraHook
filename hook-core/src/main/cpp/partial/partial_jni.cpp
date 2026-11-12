@@ -21,6 +21,8 @@
 #include <string>
 #include <vector>
 
+#include <lsplant.hpp>
+
 #include "common/jni_util.h"
 #include "common/log.h"
 #include "jni/natives.h"
@@ -384,6 +386,115 @@ jboolean AddClassFlagsNative(JNIEnv *env, jclass, jclass target, jint flags) {
            ? JNI_TRUE : JNI_FALSE;
 }
 
+jboolean RemoveMethodFlagsNative(JNIEnv *env, jclass, jobject executable, jint flags, jint modifiers) {
+    if (!natives::EnsureAllowed(env) || static_cast<uint32_t>(flags) != kAccPublic || executable == nullptr) {
+        return JNI_FALSE;
+    }
+    return MayChangeMemberFlags(env, executable, kAccPublic) &&
+           RemoveMethodPublicFlag(env, executable, static_cast<uint32_t>(modifiers)) ? JNI_TRUE : JNI_FALSE;
+}
+
+jboolean RemoveFieldFlagsNative(JNIEnv *env, jclass, jobject field, jint flags, jint modifiers) {
+    if (!natives::EnsureAllowed(env) || static_cast<uint32_t>(flags) != kAccPublic || field == nullptr) {
+        return JNI_FALSE;
+    }
+    return MayChangeMemberFlags(env, field, kAccPublic) &&
+           RemoveFieldPublicFlag(env, field, static_cast<uint32_t>(modifiers)) ? JNI_TRUE : JNI_FALSE;
+}
+
+jboolean RemoveClassFlagsNative(JNIEnv *env, jclass, jclass target, jint flags) {
+    if (!natives::EnsureAllowed(env) || static_cast<uint32_t>(flags) != kAccPublic || target == nullptr) {
+        return JNI_FALSE;
+    }
+    const auto class_name = ClassNameOf(env, target);
+    if (!class_name || policy::IsTargetBlacklisted(*class_name, {})) {
+        return JNI_FALSE;
+    }
+    return RemoveClassPublicFlag(env, target) ? JNI_TRUE : JNI_FALSE;
+}
+
+jint FlagsOffsetNative(JNIEnv *env, jclass, jboolean field) {
+    if (!natives::EnsureAllowed(env)) {
+        return -1;
+    }
+    return AccessFlagsOffset(env, field == JNI_TRUE);
+}
+
+jbyteArray BuildOriginalNative(JNIEnv *env, jclass, jstring generated_class, jstring shorty, jboolean is_static,
+                               jint id) {
+    if (!natives::EnsureAllowed(env)) {
+        ThrowState(env, "hook runtime is unavailable");
+        return nullptr;
+    }
+    OriginalRequest request;
+    request.generated_class = StringOf(env, generated_class);
+    request.shorty = StringOf(env, shorty);
+    request.is_static = is_static == JNI_TRUE;
+    request.id = id;
+    std::string prefix = "L" + std::string(kGeneratedPackage);
+    std::replace(prefix.begin(), prefix.end(), '.', '/');
+    if (!request.generated_class.starts_with(prefix)) {
+        ThrowState(env, "generated class must be in " + std::string(kGeneratedPackage));
+        return nullptr;
+    }
+    OriginalResult built = BuildOriginal(request);
+    if (!built.error.empty()) {
+        ThrowState(env, built.error);
+        return nullptr;
+    }
+    jbyteArray result = env->NewByteArray(static_cast<jsize>(built.image.size()));
+    if (result != nullptr) {
+        env->SetByteArrayRegion(result, 0, static_cast<jsize>(built.image.size()),
+                                reinterpret_cast<const jbyte *>(built.image.data()));
+    }
+    return result;
+}
+
+jint RedirectNative(JNIEnv *env, jclass, jobject from, jobject target, jobject twin) {
+    if (!natives::EnsureAllowed(env) || from == nullptr || target == nullptr) {
+        return 0;
+    }
+    const auto identity = jni::IdentifyMember(env, target);
+    if (!identity || policy::IsTargetBlacklisted(identity->class_name, identity->member_name)) {
+        return 0;
+    }
+    const auto generated = jni::IdentifyMember(env, from);
+    if (!generated || !generated->class_name.starts_with(kGeneratedPackage)) {
+        return 0;
+    }
+    if (twin != nullptr) {
+        const auto spare = jni::IdentifyMember(env, twin);
+        if (!spare || spare->class_name != generated->class_name) {
+            return 0;
+        }
+    }
+    return static_cast<jint>(lsplant::RedirectToOriginal(env, from, target, twin));
+}
+
+jboolean RetargetNative(JNIEnv *env, jclass, jobject target, jobject body) {
+    if (!natives::EnsureAllowed(env) || target == nullptr) {
+        return JNI_FALSE;
+    }
+    const auto identity = jni::IdentifyMember(env, target);
+    if (!identity || policy::IsTargetBlacklisted(identity->class_name, identity->member_name)) {
+        return JNI_FALSE;
+    }
+    if (body != nullptr) {
+        const auto generated = jni::IdentifyMember(env, body);
+        if (!generated || !generated->class_name.starts_with(kGeneratedPackage)) {
+            return JNI_FALSE;
+        }
+    }
+    return lsplant::Retarget(env, target, body) ? JNI_TRUE : JNI_FALSE;
+}
+
+jboolean CollectJitCodeNative(JNIEnv *env, jclass) {
+    if (!natives::EnsureAllowed(env)) {
+        return JNI_FALSE;
+    }
+    return lsplant::CollectJitCode() ? JNI_TRUE : JNI_FALSE;
+}
+
 jlong MethodFlagsNative(JNIEnv *env, jclass, jobject executable) {
     return ReadMethodAccessFlags(env, executable);
 }
@@ -508,10 +619,18 @@ const JNINativeMethod kMethods[] = {
         {"addMethodFlags", "(Ljava/lang/reflect/Member;II)Z", reinterpret_cast<void *>(AddMethodFlagsNative)},
         {"addFieldFlags", "(Ljava/lang/reflect/Field;II)Z", reinterpret_cast<void *>(AddFieldFlagsNative)},
         {"addClassFlags", "(Ljava/lang/Class;I)Z", reinterpret_cast<void *>(AddClassFlagsNative)},
+        {"removeMethodFlags", "(Ljava/lang/reflect/Member;II)Z", reinterpret_cast<void *>(RemoveMethodFlagsNative)},
+        {"removeFieldFlags", "(Ljava/lang/reflect/Field;II)Z", reinterpret_cast<void *>(RemoveFieldFlagsNative)},
+        {"removeClassFlags", "(Ljava/lang/Class;I)Z", reinterpret_cast<void *>(RemoveClassFlagsNative)},
+        {"flagsOffset", "(Z)I", reinterpret_cast<void *>(FlagsOffsetNative)},
+        {"retarget", "(Ljava/lang/reflect/Member;Ljava/lang/reflect/Method;)Z", reinterpret_cast<void *>(RetargetNative)},
+        {"buildOriginal", "(Ljava/lang/String;Ljava/lang/String;ZI)[B", reinterpret_cast<void *>(BuildOriginalNative)},
+        {"redirect", "(Ljava/lang/reflect/Method;Ljava/lang/reflect/Member;Ljava/lang/reflect/Method;)I", reinterpret_cast<void *>(RedirectNative)},
+        {"collectJitCode", "()Z", reinterpret_cast<void *>(CollectJitCodeNative)},
         {"methodFlags", "(Ljava/lang/reflect/Member;)J", reinterpret_cast<void *>(MethodFlagsNative)},
         {"entryPoint", "(Ljava/lang/reflect/Member;)J", reinterpret_cast<void *>(EntryPointNative)},
         {"invokeNonvirtual",
-         "(Ljava/lang/reflect/Method;Ljava/lang/Class;Ljava/lang/Object;[Ljava/lang/Object;[JLjava/lang/String;[J)"
+         "(Ljava/lang/reflect/Member;Ljava/lang/Class;Ljava/lang/Object;[Ljava/lang/Object;[JLjava/lang/String;[J)"
          "Ljava/lang/Object;",
          reinterpret_cast<void *>(InvokeNonvirtualNative)},
 };

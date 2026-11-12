@@ -38,10 +38,26 @@ final class PartialNative {
 
     static native boolean addClassFlags(Class<?> target, int flags);
 
+    static native boolean removeMethodFlags(Member executable, int flags, int modifiers);
+
+    static native boolean removeFieldFlags(Field field, int flags, int modifiers);
+
+    static native boolean removeClassFlags(Class<?> target, int flags);
+
+    static native int flagsOffset(boolean field);
+
+    static native boolean retarget(Member target, Method body);
+
+    static native byte[] buildOriginal(String generatedClass, String shorty, boolean isStatic, int id);
+
+    static native int redirect(Method from, Member target, Method twin);
+
+    static native boolean collectJitCode();
+
     static native long methodFlags(Member executable);
 
     static native long entryPoint(Member executable);
 
-    static native Object invokeNonvirtual(Method method, Class<?> declaring, Object receiver, Object[] references,
+    static native Object invokeNonvirtual(Member method, Class<?> declaring, Object receiver, Object[] references,
                                           long[] primitives, String shorty, long[] out);
 }

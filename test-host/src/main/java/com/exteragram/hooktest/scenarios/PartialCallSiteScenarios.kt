@@ -20,6 +20,7 @@ import com.exteragram.hook.ExteraHook
 import com.exteragram.hook.HookException
 import com.exteragram.hook.HookTarget
 import com.exteragram.hook.InstructionMatcher
+import com.exteragram.hook.engine.OriginalAcceleration
 import com.exteragram.hook.Priority
 import com.exteragram.hook.partial.AccessStrategy
 import com.exteragram.hook.partial.PartialGeneration
@@ -32,6 +33,7 @@ import com.exteragram.hooktest.scenario.Scenario
 import com.exteragram.hooktest.scenario.ScenarioContext
 import com.exteragram.hooktest.scenario.scenario
 import com.exteragram.hooktest.support.PartialHiddenTargets
+import com.exteragram.hooktest.support.PartialCtorTargets
 import com.exteragram.hooktest.support.PartialTargets
 import com.exteragram.hooktest.support.other.PartialOtherBase
 import de.robv.android.xposed.XposedBridge
@@ -39,6 +41,7 @@ import java.io.File
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Member
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.nio.ByteBuffer
 import dalvik.system.InMemoryDexClassLoader
 import java.nio.ByteOrder
@@ -399,6 +402,185 @@ object PartialCallSiteScenarios {
             Expect.equal(80, target.callsPrivate(1), "after unhook")
         },
 
+        scenario("partial.access.revert", Area.PARTIAL_CALLSITE, "Published access flags are reverted once the generation is collected") {
+            val methodOffset = PartialHooks.accessFlagsOffset(false)
+            val fieldOffset = PartialHooks.accessFlagsOffset(true)
+            note("access flags offset: method=$methodOffset field=$fieldOffset")
+            Expect.isTrue(methodOffset >= 0 && fieldOffset >= 0, "access flags were located")
+            fun secretPublic() = Modifier.isPublic(PartialTargets::class.java.getDeclaredField("secret").modifiers)
+            fun hiddenPublic() = Modifier.isPublic(PartialTargets.method("hidden", int).modifiers)
+            fun drain(): Int {
+                var attempts = 0
+                while (PartialHooks.publishedCount() != 0 && attempts < 40) {
+                    Runtime.getRuntime().gc()
+                    System.runFinalization()
+                    Thread.sleep(50)
+                    attempts++
+                }
+                return attempts
+            }
+            drain()
+            Expect.equal(0, PartialHooks.publishedCount(), "nothing is published before the hook")
+            Expect.isTrue(!secretPublic() && !hiddenPublic(), "starts private")
+            val target = PartialTargets()
+            target.resetState()
+            val expected = target.privateState(2)
+            val privateState = PartialTargets.method("privateState", int)
+            fun hookedRound(round: Int) {
+                hooked(privateState, twice, { it.proceed() }) {
+                    Expect.equal(expected, target.privateState(2), "hooked, round $round")
+                    Expect.isTrue(secretPublic() && hiddenPublic(), "published while hooked, round $round")
+                    Expect.isTrue(PartialHooks.publishedCount() > 0, "publications are counted, round $round")
+                }
+            }
+            repeat(2) { round ->
+                target.resetState()
+                hookedRound(round)
+                note("round $round: reverted after ${drain()} collections")
+                Expect.equal(0, PartialHooks.publishedCount(), "everything is reverted, round $round")
+                Expect.isTrue(!secretPublic() && !hiddenPublic(), "private again, round $round")
+                target.resetState()
+                Expect.equal(expected, target.privateState(2), "original after the revert, round $round")
+            }
+        },
+
+        scenario("partial.access.overridable", Area.PARTIAL_CALLSITE, "Package-private virtual methods are bridged, not published") {
+            val holder = Class.forName("com.exteragram.hooktest.support.PartialPackagePrivate")
+            fun triplePublic() = Modifier.isPublic(holder.getDeclaredMethod("triple").modifiers)
+            val target = PartialTargets()
+            target.resetState()
+            val expected = target.packageAccess(4)
+            val packageAccess = PartialTargets.method("packageAccess", int)
+            target.resetState()
+            if (triplePublic()) {
+                note("the build made the package-private method public, nothing to shield")
+                return@scenario
+            }
+            hooked(packageAccess, twice, { it.proceed() }) { generation ->
+                Expect.equal(expected, target.packageAccess(4), "hooked")
+                Expect.isTrue(!triplePublic(), "the overridable method keeps its access")
+                Expect.isTrue(generation.stats.bridged.any { "triple" in it }, "bridged: ${generation.stats.bridged}")
+            }
+            PartialHooks.publishOverridableMethods = true
+            try {
+                target.resetState()
+                hooked(packageAccess, twice, { it.proceed() }) { generation ->
+                    Expect.equal(expected, target.packageAccess(4), "hooked with publication")
+                    Expect.isTrue(triplePublic(), "published on request")
+                    Expect.isTrue(generation.stats.bridged.none { "triple" in it }, "not bridged: ${generation.stats.bridged}")
+                }
+            } finally {
+                PartialHooks.publishOverridableMethods = false
+            }
+        },
+
+        scenario("partial.ctor.callsite", Area.PARTIAL_CALLSITE, "Hook an object creation inside a method") {
+            val string = String::class.java
+            val box = PartialCtorTargets.Box::class.java.getDeclaredConstructor(string, int)
+            val builds = PartialCtorTargets.method("builds", string)
+            val target = PartialCtorTargets()
+            Expect.equal("x:6", target.builds("x"), "original")
+            var receiver: Any? = Unit
+            var caller: Any? = null
+            ExteraHook.hook(HookTarget.callSite(builds, box)).intercept { chain ->
+                receiver = chain.thisObject
+                caller = chain.caller
+                chain.proceed(arrayOf("hooked:" + chain.arg(0), chain.arg(1)))
+            }.use {
+                Expect.equal("hooked:x:6", target.builds("x"), "arguments replaced")
+                Expect.isNull(receiver, "an object creation has no receiver")
+                Expect.isTrue(caller === target, "caller is the object that creates")
+                Expect.equal("new", PartialHooks.generationOf(builds)!!.stats.siteKinds[0])
+                var total = 0
+                repeat(HOT_CALLS) { total += target.builds("y").length }
+                Expect.equal(HOT_CALLS * "hooked:y:6".length, total, "hot")
+            }
+            Expect.equal("x:6", target.builds("x"), "after unhook")
+
+            ExteraHook.hook(HookTarget.callSite(builds, box)).intercept { PartialCtorTargets.Box("other", 1) }.use {
+                Expect.equal("other:1", target.builds("x"), "the interceptor supplies the object")
+            }
+            ExteraHook.hook(HookTarget.callSite(builds, box)).intercept { "not a box" }.use {
+                Expect.equal("x:6", target.builds("x"), "a wrong result is isolated")
+            }
+
+            val buildsStatic = PartialCtorTargets.method("buildsStatic", string, Boolean::class.javaPrimitiveType!!)
+            Expect.equal("<x>:1", PartialCtorTargets.buildsStatic("x", true), "static original")
+            ExteraHook.hook(HookTarget.callSite(buildsStatic, box)).intercept { chain ->
+                val made = chain.proceed() as PartialCtorTargets.Box
+                PartialCtorTargets.Box(made.text + "+", made.count + 10)
+            }.use {
+                Expect.equal("<x>+:11", PartialCtorTargets.buildsStatic("x", true), "static caller, first branch")
+                Expect.equal("x+:14", PartialCtorTargets.buildsStatic("x", false), "static caller, second branch")
+            }
+            Expect.equal("x:4", PartialCtorTargets.buildsStatic("x", false), "static after unhook")
+
+            val hidden = Class.forName("com.exteragram.hooktest.support.PartialCtorTargets\$Hidden")
+                .getDeclaredConstructor(Long::class.javaPrimitiveType, Double::class.javaPrimitiveType, string)
+            val buildsHidden = PartialCtorTargets.method("buildsHidden", Long::class.javaPrimitiveType!!, Double::class.javaPrimitiveType!!)
+            Expect.equal("h5/o6", target.buildsHidden(2, 3.5), "hidden original")
+            ExteraHook.hook(HookTarget.callSite(buildsHidden, hidden, 1)).intercept { chain ->
+                chain.proceed(arrayOf(100L, chain.arg(1), chain.arg(2)))
+            }.use {
+                Expect.equal("h5/o103", target.buildsHidden(2, 3.5), "second creation with a hidden constructor and wide arguments")
+            }
+            Expect.equal("h5/o6", target.buildsHidden(2, 3.5), "hidden after unhook")
+        },
+
+        scenario("partial.ctor.body", Area.PARTIAL_CALLSITE, "Partial hooks inside a constructor") {
+            val string = String::class.java
+            val made = PartialCtorTargets.Made::class.java
+            val ctor = made.getDeclaredConstructor(string, int)
+            val delegating = made.getDeclaredConstructor(string)
+            val twiceStatic = PartialCtorTargets.method("twice", int)
+            val wrap = PartialCtorTargets.method("wrap", string)
+            Expect.equal("base:<a>|a|6|1", PartialCtorTargets.Made("a", 3).show(), "original")
+            Expect.equal("base:<a!>|a!|14|1", PartialCtorTargets.Made("a").show(), "delegating original")
+
+            var caller: Any? = null
+            ExteraHook.hook(HookTarget.callSite(ctor, twiceStatic)).intercept { chain ->
+                caller = chain.caller
+                (chain.proceed() as Int) + 1
+            }.use {
+                val built = PartialCtorTargets.Made("a", 3)
+                Expect.equal("base:<a>|a|7|1", built.show(), "call inside the constructor")
+                Expect.isTrue(caller === built, "caller is the object under construction")
+                Expect.equal("base:<a!>|a!|15|1", PartialCtorTargets.Made("a").show(), "through the delegating constructor")
+                var total = 0L
+                repeat(HOT_CALLS / 4) { total += PartialCtorTargets.Made("b", it).show().length }
+                Expect.isTrue(total > 0, "hot")
+                Expect.equal("base:<c>|c|9|1", PartialCtorTargets.Made("c", 4).show(), "after the hot loop")
+
+                ExteraHook.hook(HookTarget.callSite(ctor, wrap)).intercept { "[" + it.arg(0) + "]" }.use {
+                    Expect.equal("base:[a]|a|7|1", PartialCtorTargets.Made("a", 3).show(), "argument of the super call")
+                }
+                ExteraHook.hook(HookTarget.fieldWrite(ctor, made.getDeclaredField("extra"))).intercept {
+                    it.proceed(arrayOf<Any?>(40L))
+                }.use {
+                    Expect.equal("base:<a>|a|7|40", PartialCtorTargets.Made("a", 3).show(), "field write inside the constructor")
+                }
+                ExteraHook.hook(ctor).intercept { chain ->
+                    chain.proceed(arrayOf(chain.arg(0).toString() + "#", chain.arg(1)))
+                }.use {
+                    Expect.equal("base:<a#>|a#|7|1", PartialCtorTargets.Made("a", 3).show(), "with a whole-constructor hook")
+                }
+            }
+            Expect.equal("base:<a>|a|6|1", PartialCtorTargets.Made("a", 3).show(), "after unhook")
+
+            ExteraHook.hook(HookTarget.instruction(delegating, InstructionMatcher.constString("!"))).intercept { "?" }.use {
+                Expect.equal("base:<a?>|a?|14|1", delegating.newInstance("a").show(), "constant before the this call")
+            }
+            Expect.equal("base:<a!>|a!|14|1", delegating.newInstance("a").show(), "delegating after unhook")
+
+            val failure = try {
+                ExteraHook.hook(HookTarget.callSite(delegating, ctor)).intercept { it.proceed() }.unhook()
+                null
+            } catch (e: HookException) {
+                e
+            }
+            Expect.isTrue(failure is HookException.InstallFailed || failure is HookException.Unsupported, "the this call is not a call site: $failure")
+        },
+
         scenario("partial.callsite.nth-occurrence", Area.PARTIAL_CALLSITE, "Hook only one of several occurrences") {
             val target = PartialTargets()
             val repeated = PartialTargets.method("repeated", int)
@@ -617,6 +799,48 @@ object PartialCallSiteScenarios {
             Expect.equal(11, target.callsStatic(5), "after unhook")
         },
 
+        scenario("partial.callsite.direct-entry", Area.PARTIAL_CALLSITE, "Methods with only partial hooks enter the patched body directly") {
+            val target = PartialTargets()
+            val callsStatic = PartialTargets.method("callsStatic", int)
+            val repeated = PartialTargets.method("repeated", int)
+            hooked(callsStatic, twice, { (it.proceed() as Int) + 100 }) {
+                Expect.equal(111, target.callsStatic(5), "direct entry")
+                val direct = PartialHooks.entryPoint(callsStatic)
+                val whole = ExteraHook.hook(callsStatic).intercept { (it.proceed() as Int) * 2 }
+                val stub = PartialHooks.entryPoint(callsStatic)
+                Expect.isTrue(stub != direct, "a whole-method hook moves the method back to its stub")
+                Expect.equal(222, target.callsStatic(5), "whole-method hook over the patched body")
+                whole.unhook()
+                Expect.equal(direct, PartialHooks.entryPoint(callsStatic), "direct entry after the whole-method hook is gone")
+                Expect.equal(111, target.callsStatic(5), "direct entry again")
+
+                PartialHooks.directEntry = false
+                val returned = try {
+                    ExteraHook.hook(HookTarget.instruction(callsStatic, InstructionMatcher.returnValue())).intercept { it.proceed() }
+                } finally {
+                    PartialHooks.directEntry = true
+                }
+                Expect.equal(stub, PartialHooks.entryPoint(callsStatic), "a generation without direct entry uses the stub")
+                Expect.equal(111, target.callsStatic(5), "stub path")
+                returned.unhook()
+                Expect.isTrue(PartialHooks.entryPoint(callsStatic) != stub, "direct entry after regenerating")
+                Expect.equal(111, target.callsStatic(5), "direct entry after regenerating")
+            }
+            Expect.equal(11, target.callsStatic(5), "after unhook")
+            Expect.isFalse(ExteraHook.isHooked(callsStatic), "record removed")
+
+            val generations = PartialHooks.generationCount()
+            hooked(repeated, twice, { (it.proceed() as Int) + 1 }, occurrence = 0) {
+                val first = target.repeated(1)
+                hooked(repeated, twice, { (it.proceed() as Int) + 1 }, occurrence = 1) {
+                    Expect.equal(first + 100, target.repeated(1), "second generation is entered directly")
+                }
+                Expect.equal(first, target.repeated(1), "regenerated after removing a site")
+            }
+            Expect.isTrue(PartialHooks.generationCount() >= generations + 3, "every change made a generation")
+            Expect.equal(60402, target.repeated(1), "after unhook")
+        },
+
         scenario("partial.callsite.jit-warmup", Area.PARTIAL_CALLSITE, "100k calls before and after the hook") {
             val hot = PartialTargets.method("hot", int)
             val loop = PartialTargets.method("hotLoop", int)
@@ -701,6 +925,34 @@ object PartialCallSiteScenarios {
                 hooked(hot, twice, { 0 }, strategy = strategy) {
                     note("per call: $strategy reflective partial without proceed=${nanosPerCall { reflectiveSum(hot, null) }}ns")
                 }
+            }
+
+            val coldSite = PartialTargets.method("coldSite", int)
+            val coldLoop = PartialTargets.method("coldSiteLoop", int)
+            val coldExpected = PartialTargets.coldSiteLoop(HOT_CALLS)
+            val coldUnhooked = entryNanos(coldLoop)
+            OriginalAcceleration.enabled = false
+            val coldWhole = ExteraHook.hook(coldSite).intercept { it.proceed() }
+            val coldWholeHook = entryNanos(coldLoop)
+            coldWhole.unhook()
+            OriginalAcceleration.enabled = true
+            val threshold = OriginalAcceleration.threshold
+            val executor = OriginalAcceleration.executor
+            OriginalAcceleration.threshold = 1
+            OriginalAcceleration.executor = java.util.concurrent.Executor { it.run() }
+            val coldAccelerated = ExteraHook.hook(coldSite).intercept { it.proceed() }
+            val buildStart = System.nanoTime()
+            PartialTargets.coldSite(1)
+            val buildMicros = (System.nanoTime() - buildStart) / 1000
+            val coldDirectOriginal = entryNanos(coldLoop)
+            coldAccelerated.unhook()
+            OriginalAcceleration.threshold = threshold
+            OriginalAcceleration.executor = executor
+            note("per call: whole-method-hook with a direct original=${coldDirectOriginal}ns (built in ${buildMicros}us)")
+            hooked(coldSite, twice, { it.proceed() }) {
+                Expect.equal(coldExpected, PartialTargets.coldSiteLoop(HOT_CALLS), "cold site result")
+                val partial = entryNanos(coldLoop)
+                note("per call: entry unhooked=${coldUnhooked}ns whole-method-hook=${coldWholeHook}ns partial with the site not reached=${partial}ns")
             }
 
             note("per call: reflective unhooked private access=${nanosPerCall { reflectiveSum(hotPrivate, target) }}ns")
@@ -818,7 +1070,7 @@ object PartialCallSiteScenarios {
         }
     }
 
-    private fun locate(address: Long): String {
+    internal fun locate(address: Long): String {
         if (address == 0L) {
             return "n/a"
         }
@@ -841,6 +1093,17 @@ object PartialCallSiteScenarios {
             sum += method.invoke(receiver, i) as Int
         }
         return sum
+    }
+
+    private fun entryNanos(loop: Method): String {
+        ExteraHook.deoptimize(loop)
+        var best = Long.MAX_VALUE
+        repeat(20) {
+            val start = System.nanoTime()
+            PartialTargets.coldSiteLoop(HOT_CALLS)
+            best = minOf(best, System.nanoTime() - start)
+        }
+        return String.format(java.util.Locale.ROOT, "%.2f", best.toDouble() / HOT_CALLS)
     }
 
     private inline fun nanosPerCall(block: () -> Unit): Long {
