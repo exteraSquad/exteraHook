@@ -54,7 +54,7 @@ dependencies {
 
 That is enough because `exterahook` already pulls in:
 
-- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.5`
+- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.8`
 - local `:shadowhook` (`com.bytedance.android:shadowhook:2.0.1` when published)
 - `org.lsposed.hiddenapibypass:hiddenapibypass:6.1`
 
@@ -103,7 +103,7 @@ repositories {
 
 dependencies {
     implementation("com.exteragram.hook:hook-core:1.0.0")
-    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.5")
+    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.8")
     implementation("com.bytedance.android:shadowhook:2.0.1")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
 }
@@ -228,6 +228,88 @@ boolean ok = XposedBridge.disableProfileSaver();
 ```
 
 This path is native-only.
+
+## Original Calls
+
+`proceed()` of a whole-method hook calls the original through reflection until the hook has
+called it `OriginalAcceleration.threshold` times (4096 by default). After that a small direct
+invoker is generated on a background daemon thread named `exteraHook-original`, and later calls
+skip reflection. Calls with arguments of the wrong type still go through reflection.
+
+```kotlin
+OriginalAcceleration.threshold = 4096
+OriginalAcceleration.executor = Executor { task -> myBackgroundExecutor.execute(task) }
+OriginalAcceleration.enabled = false
+```
+
+A method that has only partial hooks enters its patched body directly; set
+`PartialHooks.directEntry = false` to go through the hook stub instead.
+
+### Compiled originals
+
+A method hooked before the JIT compiled it used to run its original in the interpreter for the
+life of the process. When the direct invoker is built and the backup still has an interpreter
+entry point, the original now runs through a compilable copy of the method, which the JIT warms up
+and compiles like any other method. Things a host should know:
+
+- The copy and the generated class that holds it stay for the life of the process, one per
+  accelerated method. The class of that method is pinned as well.
+- `ExteraHook.deoptimize(method)` on a hooked method switches its original back to the interpreted
+  backup for good.
+- The compiled original may inline a small callee. When a method is hooked for the first time,
+  the compiled code of every copy is invalidated through ART, and a compilation of a copy that
+  started before the hook is discarded when it finishes, so the copies are recompiled without the
+  newly hooked method. Calls that are already running in the old code finish there. The first hook
+  of a method costs one more pass over the copies while threads are suspended; re-hooking a method
+  that was hooked once does not.
+- The copies are only created when the runtime could hook the JIT functions this relies on
+  (`NotifyCompilationOf`, `DoneCompiling`, `InvalidateCompiledCodeFor`, `UpdateMethodsCode`,
+  `LookupOsrMethodHeader`, and on API 24–27 also `HInliner::TryBuildAndInline` in
+  `libart-compiler.so`). Otherwise originals stay interpreted as before. The copies never use
+  OSR code.
+- On API 24–25 the original of a method that already had JIT code when it was hooked runs in the
+  interpreter: ART 7 cannot hand that code over to the backup, and it would be freed under it.
+- `OriginalAcceleration.compileOriginals = false` keeps the old behaviour.
+
+### Inlining on API 24–27
+
+The ART compiler of Android 7.0–8.1 inlines methods it was told not to compile, so a hooked method
+could end up inlined into callers compiled after the hook. The runtime hooks the inliner on these
+versions and refuses to inline hooked methods. Callers that were compiled before the hook keep the
+old code, as on every version (`ExteraHook.deoptimize(caller)`).
+
+### Methods hooked while they are compiled
+
+A JIT compilation that was running when its method got hooked used to finish by writing the
+compiled code over the hook, so the hook silently stopped working. The runtime now drops such a
+result; the method keeps its hook and its original keeps running through the backup.
+
+### Runtime app image and generated dex files
+
+On API 34+ ART writes a runtime app image (`cache/oat_primary`) for apps without a compiled app
+image. It stores method and field access flags as they are at that moment, so flags changed by
+hooks (not compilable, public) would come back in the next process. Once the hook runtime is
+initialized the image is not written, and an image left by an earlier version is deleted when the
+library loads. Apps that are compiled with a profile have a regular app image and are not affected.
+
+Dex files generated for hooks are never unmapped: ART clears interpreter caches without waiting
+for running threads when such a file is closed, which crashed the collector under hook/unhook
+churn. Each one is a few kilobytes.
+
+## Partial Hooks: Access And Constructors
+
+- Members that a patched body needs are made public only while a generation that uses them is
+  alive. When the generation is collected, the flag is removed and `getModifiers()` shows the
+  declared access again. `PartialHooks.publishedCount()` reports how many are published now.
+- Package-private virtual methods of non-final classes are called through a bridge instead of
+  being published, so a class from another package cannot start overriding them. The bridge costs
+  a reflective call; `PartialHooks.publishOverridableMethods = true` publishes them instead.
+- `HookTarget.callSite`, `fieldRead`, `fieldWrite` and `instruction` accept a constructor as the
+  method that contains the hook. The super or this call itself cannot be a call site.
+- `HookTarget.callSite(inMethod, constructor)` hooks `new X(...)`. `chain.thisObject` is null,
+  `proceed()` creates and returns the object, and the result of the interceptor is the object the
+  code gets, so it must be an instance of `X`. The object allocated by the original `new-instance`
+  is dropped.
 
 ## Chaquopy / Python
 
