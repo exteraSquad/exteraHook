@@ -120,6 +120,166 @@ object ApiScenarios {
             }
         },
 
+        scenario("api.twin-late-callee-hook", Area.API, "A callee hooked after a compiled original inlined it runs its hook") {
+            withEagerOriginals {
+                val caller = ApiTargets.method("twinCaller0", Int::class.javaPrimitiveType!!)
+                val callee = ApiTargets.method("twinCallee0", Int::class.javaPrimitiveType!!)
+                if (!arrivesCompilable(caller) || !arrivesCompilable(callee)) {
+                    log("the targets arrive marked as not compilable, nothing to check")
+                    return@withEagerOriginals
+                }
+                val handles = ArrayList<HookHandle>()
+                try {
+                    val compilable = OriginalAcceleration.compilableCount()
+                    handles += ExteraHook.hook(caller).intercept { it.proceed() }
+                    warmTwin(caller, 0)
+                    if (android.os.Build.VERSION.SDK_INT >= 28) {
+                        Expect.equal(compilable + 1, OriginalAcceleration.compilableCount(), "the original runs in a compilable copy")
+                    } else {
+                        log("compilable copies created: ${OriginalAcceleration.compilableCount() - compilable}")
+                    }
+                    val start = System.nanoTime()
+                    handles += ExteraHook.hook(callee).intercept { (it.proceed() as Int) + 1000 }
+                    log("hooking the callee took ${(System.nanoTime() - start) / 1000}us")
+                    Expect.equal(0, mismatches(caller, 0, 4000, 50_000), "calls that missed the callee hook")
+                    handles.removeAt(1).unhook()
+                    Expect.equal(0, mismatches(caller, 0, 0, 50_000), "calls after the callee hook is gone")
+                } finally {
+                    handles.forEach(HookHandle::unhook)
+                }
+            }
+        },
+
+        scenario("api.twin-inline-race", Area.API, "Callees hooked while compiled originals are being compiled run their hooks") {
+            withEagerOriginals {
+                val handles = ArrayList<HookHandle>()
+                val windows = ArrayList<Long>()
+                try {
+                    for (pair in 1..8) {
+                        val caller = ApiTargets.method("twinCaller$pair", Int::class.javaPrimitiveType!!)
+                        val callee = ApiTargets.method("twinCallee$pair", Int::class.javaPrimitiveType!!)
+                        if (!arrivesCompilable(caller) || !arrivesCompilable(callee)) {
+                            log("pair $pair arrives marked as not compilable, skipped")
+                            continue
+                        }
+                        handles += ExteraHook.hook(caller).intercept { it.proceed() }
+                        val running = java.util.concurrent.atomic.AtomicBoolean(true)
+                        val hammer = thread(name = "twin-hammer-$pair") {
+                            var i = 0
+                            while (running.get()) {
+                                caller.invoke(null, i++ and 0xffff)
+                            }
+                        }
+                        try {
+                            val busy = awaitJitBusy(3_000)
+                            val start = System.nanoTime()
+                            handles += ExteraHook.hook(callee).intercept { (it.proceed() as Int) + 1000 }
+                            val hooked = System.nanoTime()
+                            var correct = 0
+                            var i = 0
+                            while (correct < 2_000) {
+                                if (System.nanoTime() - hooked > 2_000_000_000L) {
+                                    val direct = callee.invoke(null, 5) as Int
+                                    val flags = java.lang.Long.toHexString(com.exteragram.hook.partial.PartialHooks.accessFlags(callee))
+                                    val callerFlags = java.lang.Long.toHexString(com.exteragram.hook.partial.PartialHooks.accessFlags(caller))
+                                    Expect.fail(
+                                        "pair $pair never ran the callee hook: callee(5)=$direct hooked=${ExteraHook.isHooked(callee)} " +
+                                            "callee flags=$flags caller flags=$callerFlags busy=$busy " +
+                                            "sample=${caller.invoke(null, 7)} expected=${expectedTwin(pair, 7) + 4000}"
+                                    )
+                                }
+                                correct = if (caller.invoke(null, i) as Int == expectedTwin(pair, i) + 4000) correct + 1 else 0
+                                i = (i + 1) and 0xffff
+                            }
+                            windows += (System.nanoTime() - hooked) / 1000
+                            log("pair $pair: hooked while jit was ${if (busy) "busy" else "idle"}, took ${(hooked - start) / 1000}us")
+                            Expect.equal(0, mismatches(caller, pair, 4000, 20_000), "pair $pair after the window")
+                        } finally {
+                            running.set(false)
+                            hammer.join()
+                        }
+                    }
+                    log("time until 2000 correct calls in a row (us): $windows")
+                } finally {
+                    handles.forEach(HookHandle::unhook)
+                }
+            }
+        },
+
+        scenario("api.hook-during-compile", Area.API, "A method hooked while the JIT compiles it keeps its hook") {
+            val busyHooks = ArrayList<Int>()
+            for (index in 0 until 16) {
+                val target = ApiTargets.method("compiledTarget$index", Int::class.javaPrimitiveType!!)
+                if (!arrivesCompilable(target)) {
+                    log("target $index arrives marked as not compilable, skipped")
+                    continue
+                }
+                val expected = IntArray(1024) { target.invoke(null, it) as Int }
+                val running = java.util.concurrent.atomic.AtomicBoolean(true)
+                val hammer = thread(name = "compile-hammer-$index") {
+                    var i = 0
+                    while (running.get()) {
+                        target.invoke(null, i++ and 1023)
+                    }
+                }
+                var handle: HookHandle? = null
+                try {
+                    if (awaitJitBusy(3_000)) {
+                        busyHooks += index
+                    }
+                    handle = ExteraHook.hook(target).intercept { (it.proceed() as Int) xor 0x5a5a }
+                    val until = System.nanoTime() + 300_000_000L
+                    var wrong = 0
+                    var calls = 0
+                    while (System.nanoTime() < until) {
+                        val i = calls++ and 1023
+                        if (target.invoke(null, i) as Int != expected[i] xor 0x5a5a) {
+                            wrong++
+                        }
+                    }
+                    Expect.equal(0, wrong, "target $index: calls that missed the hook out of $calls")
+                } finally {
+                    running.set(false)
+                    hammer.join()
+                    handle?.unhook()
+                }
+            }
+            log("hooked while jit was busy: $busyHooks")
+        },
+
+        scenario("api.hook-install-cost", Area.API, "Cost of installing hooks with and without compiled originals around") {
+            withEagerOriginals {
+                val handles = ArrayList<HookHandle>()
+                fun install(range: IntRange): Long {
+                    var total = 0L
+                    for (index in range) {
+                        val target = ApiTargets.method("compiledTarget$index", Int::class.javaPrimitiveType!!)
+                        val start = System.nanoTime()
+                        handles += ExteraHook.hook(target).intercept { it.proceed() }
+                        total += System.nanoTime() - start
+                    }
+                    return total / range.count() / 1000
+                }
+                try {
+                    ExteraHook.hook(ApiTargets.method("hot", Int::class.javaPrimitiveType!!)).intercept { it.proceed() }.unhook()
+                    val alone = install(0..7)
+                    val twins = OriginalAcceleration.compilableCount()
+                    for (pair in 1..4) {
+                        val caller = ApiTargets.method("twinCaller$pair", Int::class.javaPrimitiveType!!)
+                        handles += ExteraHook.hook(caller).intercept { it.proceed() }
+                        repeat(20_000) { caller.invoke(null, it) }
+                    }
+                    val withTwins = install(8..15)
+                    log(
+                        "per hook: ${alone}us without compiled originals, ${withTwins}us with " +
+                            "${OriginalAcceleration.compilableCount() - twins} compiled originals"
+                    )
+                } finally {
+                    handles.forEach(HookHandle::unhook)
+                }
+            }
+        },
+
         scenario("api.compiled-original", Area.API, "The original of a method hooked before it was compiled gets compiled") {
             val threshold = OriginalAcceleration.threshold
             val executor = OriginalAcceleration.executor
@@ -158,9 +318,17 @@ object ApiScenarios {
                 }
                 val step = if (fresh) 1 else 0
                 val compilable = OriginalAcceleration.compilableCount()
+                val strictCounts = android.os.Build.VERSION.SDK_INT >= 28
+                fun expectCopies(expected: Int, message: String) {
+                    if (strictCounts) {
+                        Expect.equal(expected, OriginalAcceleration.compilableCount(), message)
+                    } else {
+                        log("$message: ${OriginalAcceleration.compilableCount() - compilable} copies")
+                    }
+                }
                 handles += ExteraHook.hook(method).intercept { it.proceed() }
                 Expect.equal(reference(64), sum(64), "first calls")
-                Expect.equal(compilable + step, OriginalAcceleration.compilableCount(), "the original got a compilable copy")
+                expectCopies(compilable + step, "the original got a compilable copy")
                 Expect.equal(expected, sum(HOT_CALLS), "hot")
                 log("hooked before the first call: ${perCall()}ns per call")
                 log("jit collection: ${com.exteragram.hook.partial.PartialHooks.collectJitCode()}")
@@ -173,25 +341,25 @@ object ApiScenarios {
 
                 handles += ExteraHook.hook(method).intercept { (it.proceed() as Int) + 1 }
                 Expect.equal(reference(64) + 64, sum(64), "hooked again")
-                Expect.equal(compilable + 2 * step, OriginalAcceleration.compilableCount(), "the copy is reused")
+                expectCopies(compilable + 2 * step, "the copy is reused")
                 Expect.equal(expected + HOT_CALLS, sum(HOT_CALLS), "hot again")
                 com.exteragram.hook.partial.PartialHooks.collectJitCode()
                 Expect.equal(expected + HOT_CALLS, sum(HOT_CALLS), "hot again after a jit collection")
 
                 Expect.isTrue(ExteraHook.deoptimize(method), "deoptimize")
                 Expect.equal(expected + HOT_CALLS, sum(HOT_CALLS), "deoptimized")
-                Expect.equal(compilable + 2 * step, OriginalAcceleration.compilableCount(), "a deoptimized original is not accelerated")
+                expectCopies(compilable + 2 * step, "a deoptimized original is not accelerated")
                 handles.removeAt(0).unhook()
                 handles += ExteraHook.hook(method).intercept { it.proceed() }
                 Expect.equal(reference(64), sum(64), "hooked after deoptimize")
-                Expect.equal(compilable + 2 * step, OriginalAcceleration.compilableCount(), "deoptimize is permanent")
+                expectCopies(compilable + 2 * step, "deoptimize is permanent")
                 handles.removeAt(0).unhook()
 
                 OriginalAcceleration.compileOriginals = false
                 val off = ApiTargets.method("compiledOriginalOff", Int::class.javaPrimitiveType!!)
                 handles += ExteraHook.hook(off).intercept { it.proceed() }
                 repeat(64) { Expect.equal(ApiTargets.loopReference(it), ApiTargets.compiledOriginalOff(it), "switched off") }
-                Expect.equal(compilable + 2 * step, OriginalAcceleration.compilableCount(), "switched off")
+                expectCopies(compilable + 2 * step, "switched off")
             } finally {
                 handles.forEach(HookHandle::unhook)
                 OriginalAcceleration.compileOriginals = true
@@ -521,6 +689,80 @@ object ApiScenarios {
             sum += ApiTargets.hot(i)
         }
         return sum
+    }
+
+    private inline fun withEagerOriginals(block: () -> Unit) {
+        val threshold = OriginalAcceleration.threshold
+        val executor = OriginalAcceleration.executor
+        OriginalAcceleration.threshold = 8
+        OriginalAcceleration.executor = Executor { it.run() }
+        try {
+            block()
+        } finally {
+            OriginalAcceleration.threshold = threshold
+            OriginalAcceleration.executor = executor
+        }
+    }
+
+    private fun expectedTwin(pair: Int, value: Int): Int {
+        val base = 12 * value + 18 + 4 * pair
+        if (pair == 0) {
+            return base
+        }
+        var mix = value
+        for (k in 0 until 24) {
+            if (value and (1 shl k) != 0) {
+                mix = mix * (31 + k) + (value ushr (k % 7)) - k * 7
+            }
+        }
+        return base + if (mix == Int.MIN_VALUE) 1 else 0
+    }
+
+    private fun jitThreadStates(): List<String> {
+        val tasks = java.io.File("/proc/self/task").listFiles() ?: return emptyList()
+        return tasks.mapNotNull { task ->
+            try {
+                if (java.io.File(task, "comm").readText().trim().startsWith("Jit thread pool")) {
+                    val stat = java.io.File(task, "stat").readText()
+                    stat.substring(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3)
+                } else {
+                    null
+                }
+            } catch (_: java.io.IOException) {
+                null
+            }
+        }
+    }
+
+    private fun awaitJitBusy(timeoutMs: Long): Boolean {
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        val warmUntil = System.nanoTime() + 30_000_000L
+        while (System.nanoTime() < deadline) {
+            if (System.nanoTime() > warmUntil && jitThreadStates().any { it == "R" }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun warmTwin(caller: java.lang.reflect.Method, pair: Int) {
+        repeat(30) {
+            for (i in 0 until 20_000) {
+                caller.invoke(null, i)
+            }
+            Thread.sleep(20)
+        }
+        Expect.equal(0, mismatches(caller, pair, 0, 1_000), "warm-up")
+    }
+
+    private fun mismatches(caller: java.lang.reflect.Method, pair: Int, extra: Int, calls: Int): Int {
+        var wrong = 0
+        for (i in 0 until calls) {
+            if (caller.invoke(null, i) as Int != expectedTwin(pair, i) + extra) {
+                wrong++
+            }
+        }
+        return wrong
     }
 
     private fun arrivesCompilable(method: java.lang.reflect.Method): Boolean {

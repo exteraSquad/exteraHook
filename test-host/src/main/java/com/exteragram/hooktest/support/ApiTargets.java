@@ -195,6 +195,1930 @@ public class ApiTargets {
         return sum;
     }
 
+    public static int twinCaller0(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee0(value + i);
+        }
+        return result;
+    }
+
+    public static int twinCallee0(int value) {
+        return value * 3 + 0;
+    }
+
+    public static int twinCaller1(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee1(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee1(int value) {
+        return value * 3 + 1;
+    }
+
+    public static int twinCaller2(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee2(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee2(int value) {
+        return value * 3 + 2;
+    }
+
+    public static int twinCaller3(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee3(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee3(int value) {
+        return value * 3 + 3;
+    }
+
+    public static int twinCaller4(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee4(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee4(int value) {
+        return value * 3 + 4;
+    }
+
+    public static int twinCaller5(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee5(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee5(int value) {
+        return value * 3 + 5;
+    }
+
+    public static int twinCaller6(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee6(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee6(int value) {
+        return value * 3 + 6;
+    }
+
+    public static int twinCaller7(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee7(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee7(int value) {
+        return value * 3 + 7;
+    }
+
+    public static int twinCaller8(int value) {
+        int result = 0;
+        for (int i = 0; i < 4; i++) {
+            result += twinCallee8(value + i);
+        }
+        int mix = value;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return result + (mix == Integer.MIN_VALUE ? 1 : 0);
+    }
+
+    public static int twinCallee8(int value) {
+        return value * 3 + 8;
+    }
+
+    public static int compiledTarget0(int value) {
+        int mix = value + 0;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget1(int value) {
+        int mix = value + 1;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget2(int value) {
+        int mix = value + 2;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget3(int value) {
+        int mix = value + 3;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget4(int value) {
+        int mix = value + 4;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget5(int value) {
+        int mix = value + 5;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget6(int value) {
+        int mix = value + 6;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget7(int value) {
+        int mix = value + 7;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget8(int value) {
+        int mix = value + 8;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget9(int value) {
+        int mix = value + 9;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget10(int value) {
+        int mix = value + 10;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget11(int value) {
+        int mix = value + 11;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget12(int value) {
+        int mix = value + 12;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget13(int value) {
+        int mix = value + 13;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget14(int value) {
+        int mix = value + 14;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
+    public static int compiledTarget15(int value) {
+        int mix = value + 15;
+        if ((value & 1) != 0) {
+            mix = mix * 31 + (value >>> 0) - 0;
+        }
+        if ((value & 2) != 0) {
+            mix = mix * 32 + (value >>> 1) - 7;
+        }
+        if ((value & 4) != 0) {
+            mix = mix * 33 + (value >>> 2) - 14;
+        }
+        if ((value & 8) != 0) {
+            mix = mix * 34 + (value >>> 3) - 21;
+        }
+        if ((value & 16) != 0) {
+            mix = mix * 35 + (value >>> 4) - 28;
+        }
+        if ((value & 32) != 0) {
+            mix = mix * 36 + (value >>> 5) - 35;
+        }
+        if ((value & 64) != 0) {
+            mix = mix * 37 + (value >>> 6) - 42;
+        }
+        if ((value & 128) != 0) {
+            mix = mix * 38 + (value >>> 0) - 49;
+        }
+        if ((value & 256) != 0) {
+            mix = mix * 39 + (value >>> 1) - 56;
+        }
+        if ((value & 512) != 0) {
+            mix = mix * 40 + (value >>> 2) - 63;
+        }
+        if ((value & 1024) != 0) {
+            mix = mix * 41 + (value >>> 3) - 70;
+        }
+        if ((value & 2048) != 0) {
+            mix = mix * 42 + (value >>> 4) - 77;
+        }
+        if ((value & 4096) != 0) {
+            mix = mix * 43 + (value >>> 5) - 84;
+        }
+        if ((value & 8192) != 0) {
+            mix = mix * 44 + (value >>> 6) - 91;
+        }
+        if ((value & 16384) != 0) {
+            mix = mix * 45 + (value >>> 0) - 98;
+        }
+        if ((value & 32768) != 0) {
+            mix = mix * 46 + (value >>> 1) - 105;
+        }
+        if ((value & 65536) != 0) {
+            mix = mix * 47 + (value >>> 2) - 112;
+        }
+        if ((value & 131072) != 0) {
+            mix = mix * 48 + (value >>> 3) - 119;
+        }
+        if ((value & 262144) != 0) {
+            mix = mix * 49 + (value >>> 4) - 126;
+        }
+        if ((value & 524288) != 0) {
+            mix = mix * 50 + (value >>> 5) - 133;
+        }
+        if ((value & 1048576) != 0) {
+            mix = mix * 51 + (value >>> 6) - 140;
+        }
+        if ((value & 2097152) != 0) {
+            mix = mix * 52 + (value >>> 0) - 147;
+        }
+        if ((value & 4194304) != 0) {
+            mix = mix * 53 + (value >>> 1) - 154;
+        }
+        if ((value & 8388608) != 0) {
+            mix = mix * 54 + (value >>> 2) - 161;
+        }
+        return mix;
+    }
+
     public static Object identity(Object value) {
         return value;
     }

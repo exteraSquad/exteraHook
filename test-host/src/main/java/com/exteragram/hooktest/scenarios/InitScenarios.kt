@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 object InitScenarios {
     private const val PATCH_DELAY = "debug.exterahook.patch_delay_ms"
-    private const val FAIL_HOOKS_AFTER = "debug.exterahook.fail_hooks_after"
+    private const val FAIL_HOOKS_AFTER = "debug.exterahook.fail_after"
 
     val all: List<Scenario> = listOf(
         scenario(

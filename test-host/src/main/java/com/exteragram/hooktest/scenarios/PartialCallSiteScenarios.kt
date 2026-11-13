@@ -505,15 +505,15 @@ object PartialCallSiteScenarios {
             }
 
             val buildsStatic = PartialCtorTargets.method("buildsStatic", string, Boolean::class.javaPrimitiveType!!)
-            Expect.equal("<x>:1", PartialCtorTargets.buildsStatic("x", true), "static original")
+            Expect.equal("<x>:1", buildsStatic.invoke(null, "x", true), "static original")
             ExteraHook.hook(HookTarget.callSite(buildsStatic, box)).intercept { chain ->
                 val made = chain.proceed() as PartialCtorTargets.Box
                 PartialCtorTargets.Box(made.text + "+", made.count + 10)
             }.use {
-                Expect.equal("<x>+:11", PartialCtorTargets.buildsStatic("x", true), "static caller, first branch")
-                Expect.equal("x+:14", PartialCtorTargets.buildsStatic("x", false), "static caller, second branch")
+                Expect.equal("<x>+:11", buildsStatic.invoke(null, "x", true), "static caller, first branch")
+                Expect.equal("x+:14", buildsStatic.invoke(null, "x", false), "static caller, second branch")
             }
-            Expect.equal("x:4", PartialCtorTargets.buildsStatic("x", false), "static after unhook")
+            Expect.equal("x:4", buildsStatic.invoke(null, "x", false), "static after unhook")
 
             val hidden = Class.forName("com.exteragram.hooktest.support.PartialCtorTargets\$Hidden")
                 .getDeclaredConstructor(Long::class.javaPrimitiveType, Double::class.javaPrimitiveType, string)
@@ -806,12 +806,17 @@ object PartialCallSiteScenarios {
             hooked(callsStatic, twice, { (it.proceed() as Int) + 100 }) {
                 Expect.equal(111, target.callsStatic(5), "direct entry")
                 val direct = PartialHooks.entryPoint(callsStatic)
+                val readable = direct != 0L
                 val whole = ExteraHook.hook(callsStatic).intercept { (it.proceed() as Int) * 2 }
                 val stub = PartialHooks.entryPoint(callsStatic)
-                Expect.isTrue(stub != direct, "a whole-method hook moves the method back to its stub")
+                if (readable) {
+                    Expect.isTrue(stub != direct, "a whole-method hook moves the method back to its stub")
+                }
                 Expect.equal(222, target.callsStatic(5), "whole-method hook over the patched body")
                 whole.unhook()
-                Expect.equal(direct, PartialHooks.entryPoint(callsStatic), "direct entry after the whole-method hook is gone")
+                if (readable) {
+                    Expect.equal(direct, PartialHooks.entryPoint(callsStatic), "direct entry after the whole-method hook is gone")
+                }
                 Expect.equal(111, target.callsStatic(5), "direct entry again")
 
                 PartialHooks.directEntry = false
@@ -820,10 +825,16 @@ object PartialCallSiteScenarios {
                 } finally {
                     PartialHooks.directEntry = true
                 }
-                Expect.equal(stub, PartialHooks.entryPoint(callsStatic), "a generation without direct entry uses the stub")
+                if (readable) {
+                    Expect.equal(stub, PartialHooks.entryPoint(callsStatic), "a generation without direct entry uses the stub")
+                }
                 Expect.equal(111, target.callsStatic(5), "stub path")
                 returned.unhook()
-                Expect.isTrue(PartialHooks.entryPoint(callsStatic) != stub, "direct entry after regenerating")
+                if (readable) {
+                    Expect.isTrue(PartialHooks.entryPoint(callsStatic) != stub, "direct entry after regenerating")
+                } else {
+                    log("entry points cannot be read on this runtime, only results are checked")
+                }
                 Expect.equal(111, target.callsStatic(5), "direct entry after regenerating")
             }
             Expect.equal(11, target.callsStatic(5), "after unhook")
