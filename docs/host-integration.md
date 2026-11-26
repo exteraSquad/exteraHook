@@ -54,7 +54,7 @@ dependencies {
 
 That is enough because `exterahook` already pulls in:
 
-- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.8`
+- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.9`
 - local `:shadowhook` (`com.bytedance.android:shadowhook:2.0.1` when published)
 - `org.lsposed.hiddenapibypass:hiddenapibypass:6.1`
 
@@ -102,8 +102,8 @@ repositories {
 }
 
 dependencies {
-    implementation("com.exteragram.hook:hook-core:1.0.0")
-    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.8")
+    implementation("com.exteragram.hook:hook-core:1.0.1")
+    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.9")
     implementation("com.bytedance.android:shadowhook:2.0.1")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
 }
@@ -357,7 +357,7 @@ Scenarios are grouped by area: init, method hooks, Xposed compat semantics, unho
 ## Checklist
 
 - use `armeabi-v7a` and `arm64-v8a`
-- publish `com.exteragram.hook:hook-core:1.0.0` into the host repository and consume it through `prefab`
+- publish `com.exteragram.hook:hook-core:1.0.1` into the host repository and consume it through `prefab`
 - make sure `lsplant`, local `shadowhook`, and `hiddenapibypass` are available in the host app
 - call hidden API bypass only if you really need it
 - test on a real device, especially if Chaquopy is involved

@@ -81,8 +81,8 @@ cd third_party/LSPlant-master
 
 This publishes:
 
-- `com.exteragram.hook:hook-core:1.0.0`
-- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.8`
+- `com.exteragram.hook:hook-core:1.0.1`
+- `com.exteragram.hook.thirdparty:lsplant:6.4-extera.9`
 - `com.bytedance.android:shadowhook:2.0.1`
 
 An app that uses `hook-core` also needs these three and

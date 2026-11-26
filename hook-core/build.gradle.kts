@@ -14,7 +14,7 @@ val knownAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 dependencies {
     @Suppress("NewerVersionAvailable")
-    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.8")
+    implementation("com.exteragram.hook.thirdparty:lsplant:6.4-extera.9")
     implementation(project(":shadowhook"))
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
 
@@ -158,7 +158,7 @@ afterEvaluate {
             register(project.name, MavenPublication::class.java) {
                 group = "com.exteragram.hook"
                 artifactId = "hook-core"
-                version = "1.0.0"
+                version = "1.0.1"
 
                 from(components["release"])
 
