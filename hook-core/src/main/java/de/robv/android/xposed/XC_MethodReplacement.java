@@ -5,6 +5,9 @@
  *
  * Modified by exteraHook.
  * Copyright (c) exteraHook, 2026
+ *
+ * The modifications are licensed under the GNU LGPL v. 3 or later, with the additional terms
+ * in ADDITIONAL_TERMS.md at the root of the repository.
  */
 
 package de.robv.android.xposed;

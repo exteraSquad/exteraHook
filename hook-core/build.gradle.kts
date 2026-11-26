@@ -136,6 +136,12 @@ tasks.configureEach {
 }
 
 afterEvaluate {
+    tasks.named<org.gradle.jvm.tasks.Jar>("releaseSourcesJar") {
+        from("src/main/cpp") {
+            into("cpp")
+        }
+    }
+
     publishing {
         repositories {
             maven {
@@ -155,6 +161,28 @@ afterEvaluate {
                 version = "1.0.0"
 
                 from(components["release"])
+
+                pom {
+                    name = "exteraHook"
+                    description = "Method hooking for Android apps, with an Xposed-compatible API"
+                    url = "https://github.com/exteraSquad/exteraHook"
+                    licenses {
+                        license {
+                            name = "GNU Lesser General Public License v3.0 or later, with additional terms"
+                            url = "https://github.com/exteraSquad/exteraHook/blob/main/ADDITIONAL_TERMS.md"
+                        }
+                    }
+                    developers {
+                        developer {
+                            name = "exteraGram"
+                            url = "https://github.com/exteraSquad"
+                        }
+                    }
+                    scm {
+                        connection = "scm:git:https://github.com/exteraSquad/exteraHook.git"
+                        url = "https://github.com/exteraSquad/exteraHook"
+                    }
+                }
             }
         }
     }

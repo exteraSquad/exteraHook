@@ -83,6 +83,22 @@ afterEvaluate {
                 version = "2.0.1"
 
                 from(components["release"])
+
+                pom {
+                    name = "ShadowHook"
+                    description = "ShadowHook 2.0.1 built from source by exteraHook"
+                    url = "https://github.com/bytedance/android-inline-hook"
+                    licenses {
+                        license {
+                            name = "MIT License"
+                            url = "https://github.com/exteraSquad/exteraHook/blob/main/third_party/shadowhook/LICENSE"
+                        }
+                    }
+                    scm {
+                        connection = "scm:git:https://github.com/exteraSquad/exteraHook.git"
+                        url = "https://github.com/exteraSquad/exteraHook/tree/main/third_party/shadowhook"
+                    }
+                }
             }
         }
     }

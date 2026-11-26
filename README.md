@@ -72,3 +72,12 @@ That document covers:
 - `shadowhook` is built locally from `third_party/shadowhook`; arm64 builds use `-mbranch-protection=standard`
 - when a host app consumes `exterahook`, its dependency graph must also include the local `lsplant` artifact, local `shadowhook`, and `hiddenapibypass`
 - hidden API bypass may be a problem for Google Play distribution, so treat that as a product decision, not just a technical toggle
+
+## License
+
+exteraHook is licensed under the [GNU Lesser General Public License v3.0 or later](COPYING.LESSER),
+with [additional terms](ADDITIONAL_TERMS.md): an app that ships exteraHook and has a user interface
+must name it, with a link to this repository, among the legal notices it displays.
+
+Third-party code in this repository keeps its own license, see [NOTICE.md](NOTICE.md).
+LSPlant is modified, see [its list of changes](third_party/LSPlant-master/EXTERAHOOK_CHANGES.md).

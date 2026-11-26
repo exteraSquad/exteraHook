@@ -130,12 +130,12 @@ publish {
             version = "6.4-extera.8"
             pom {
                 name = "LSPlant"
-                description = "A hook framework for Android Runtime (ART)"
-                url = "https://github.com/LSPosed/LSPlant"
+                description = "LSPlant, a hook framework for Android Runtime (ART), modified by exteraHook"
+                url = "https://github.com/exteraSquad/exteraHook/tree/main/third_party/LSPlant-master"
                 licenses {
                     license {
                         name = "GNU Lesser General Public License v3.0"
-                        url = "https://github.com/LSPosed/LSPlant/blob/master/LICENSE"
+                        url = "https://github.com/exteraSquad/exteraHook/blob/main/third_party/LSPlant-master/LICENSE"
                     }
                 }
                 developers {
@@ -145,8 +145,8 @@ publish {
                     }
                 }
                 scm {
-                    connection = "scm:git:https://github.com/LSPosed/LSPlant.git"
-                    url = "https://github.com/LSPosed/LSPlant"
+                    connection = "scm:git:https://github.com/exteraSquad/exteraHook.git"
+                    url = "https://github.com/exteraSquad/exteraHook/tree/main/third_party/LSPlant-master"
                 }
             }
         }
@@ -166,6 +166,21 @@ publish {
             }
             setup()
         }
+    }
+}
+
+tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
+    if (name == "sourceReleaseJar" || name == "sourceStandaloneJar") {
+        from("src/main/jni") {
+            into("jni")
+            exclude(
+                "external/dex_builder/external/parallel_hashmap/html/**",
+                "external/dex_builder/external/parallel_hashmap/css/**",
+                "external/dex_builder/external/parallel_hashmap/benchmark/**",
+                "external/dex_builder/external/parallel_hashmap/index.html",
+            )
+        }
+        from(rootProject.file("LICENSE"))
     }
 }
 
