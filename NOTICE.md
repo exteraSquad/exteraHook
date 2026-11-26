@@ -15,8 +15,8 @@ found at the path listed.
 | [XZ Embedded](https://tukaani.org/xz/embedded.html) | Lasse Collin, Igor Pavlov | `hook-core/src/main/cpp/third_party/xz` | Public domain, `COPYING` in that directory | No |
 | [Xposed API](https://github.com/rovo89/XposedBridge) | rovo89, Tungstwenty | `hook-core/src/main/java/de/robv/android/xposed` | Apache-2.0 | Yes, as marked in each file |
 
-Modified files carry a notice in their header. The full list of changes is in the history of this
-repository.
+Modified files carry a notice in their header. LSPlant's changes are listed in
+[EXTERAHOOK_CHANGES.md](third_party/LSPlant-master/EXTERAHOOK_CHANGES.md).
 
 `hook-core` also depends on [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass)
 (LSPosed, Apache-2.0) as a Maven artifact. It is not part of this repository.
