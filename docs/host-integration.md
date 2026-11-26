@@ -38,7 +38,7 @@ plugins {
 
 android {
     defaultConfig {
-        minSdk = 21
+        minSdk = 24
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
@@ -85,7 +85,7 @@ android {
     }
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 24
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")

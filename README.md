@@ -1,31 +1,63 @@
-# exteraHook
+<p align="center">
+  <img src="docs/logo.svg" width="96" alt="exteraHook">
+</p>
 
-`exteraHook` is an Android library project that builds a hook-compatible `aar` for embedding into a host app.
+<h1 align="center">exteraHook</h1>
 
-The main goal here is simple:
+<p align="center">
+  Java method hooking for Android apps, with an Xposed-compatible API.
+  It powers the plugins of <a href="https://github.com/exteraSquad/exteraGram">exteraGram</a>.
+</p>
 
-- keep the familiar `de.robv.android.xposed.*` API for existing integrations
-- move the implementation into a standalone project
-- ship a reusable library instead of tying everything to one app
+<p align="center">
+  <a href="COPYING.LESSER"><img src="https://img.shields.io/badge/License-LGPL--3.0-orange.svg" alt="License"></a>
+</p>
+
+## What it does
+
+- Hooks Java methods and constructors inside the app's own process, on Android 7.0 (API 24) and
+  later, through [LSPlant](https://github.com/LSPosed/LSPlant).
+- Has its own API, `com.exteragram.hook`, built around a chain of interceptors. An interceptor can
+  call the original any number of times, with other arguments or another receiver.
+- Keeps the classic `de.robv.android.xposed` API (`XposedBridge`, `XC_MethodHook`) as a thin layer
+  over that chain, so existing Xposed-style code and Python plugins through Chaquopy keep working.
+- Experimental partial hooks: a single call site, field read or write, or instruction inside a
+  method, done by rewriting that method's dex.
+- Runtime helpers: calling the original method, deoptimizing callers that inlined a hooked method,
+  allocating objects without a constructor, and turning off hidden API restrictions and the profile
+  saver.
+
+```kotlin
+import com.exteragram.hook.ExteraHook
+
+val target = SomeClass::class.java.getDeclaredMethod("targetMethod", String::class.java)
+
+val handle = ExteraHook.hook(target).intercept { chain ->
+    "hooked(${chain.proceed()})"
+}
+
+handle.unhook()
+```
+
+How to add it to an app, use it from Java, Kotlin or Python, and what the runtime does under the
+hood is in [docs/host-integration.md](docs/host-integration.md).
 
 ## Modules
 
-- `exterahook` - the library itself
-- `shadowhook` - vendored ShadowHook 2.0.1, built from source for the supported ABIs
-- `test-host` - scenario catalog run by instrumentation, Gradle Managed Devices or by hand from its UI
+- `exterahook` (`hook-core/`): the library.
+- `shadowhook` (`third_party/shadowhook/`): ShadowHook 2.0.1 for inline hooks, built from source.
+- `third_party/LSPlant-master/`: LSPlant with exteraHook's changes, a separate Gradle build that
+  the root build includes.
+- `test-host`: an app with a scenario for every runtime path. It runs them through instrumentation,
+  on Gradle Managed Devices, or from its own screen.
 
-## What It Uses
+## Building
 
-- `LSPlant` for ART hooking
-- `ShadowHook` for inline hooks
-- `AndroidHiddenApiBypass` as the preferred hidden API bypass path, with native fallback
+You need:
 
-The public compatibility layer stays under `de.robv.android.xposed.*`.
-The native API is `com.exteragram.hook` (interceptor chain). `de.robv.android.xposed.*` is a thin compatibility layer over it.
-
-## Build
-
-From the project root:
+- JDK 17 to 24. Gradle 8.14 does not run on JDK 25, which recent Android Studio versions bundle;
+- Android SDK 36, NDK `29.0.14206865` and CMake 3.28 or newer;
+- a `local.properties` with `sdk.dir` both in the root and in `third_party/LSPlant-master`.
 
 ```bash
 ./gradlew :exterahook:testDebugUnitTest
@@ -34,44 +66,35 @@ From the project root:
 ./gradlew :test-host:matrixCheck
 ```
 
-Local Maven publication:
+## Publishing
+
+The artifacts are not on a public Maven repository. Publish them into a local one that your app
+reads:
 
 ```bash
-./gradlew :exterahook:publish \
-  -PlocalPublishRepo=/absolute/path/to/exteraGram-Dev/Tools/maven
-./gradlew :shadowhook:publish \
-  -PlocalPublishRepo=/absolute/path/to/exteraGram-Dev/Tools/maven
+./gradlew :exterahook:publish -PlocalPublishRepo=/path/to/maven-repo
+./gradlew :shadowhook:publish -PlocalPublishRepo=/path/to/maven-repo
 cd third_party/LSPlant-master
-./gradlew :LSPlant-master:lsplant:publishLsplantPublicationToLocalExteraRepoRepository \
-  -PlocalPublishRepo=/absolute/path/to/exteraGram-Dev/Tools/maven
+./gradlew :lsplant:publishLsplantPublicationToLocalExteraRepoRepository \
+  -PlocalPublishRepo=/path/to/maven-repo
 ```
 
 This publishes:
 
 - `com.exteragram.hook:hook-core:1.0.0`
 - `com.exteragram.hook.thirdparty:lsplant:6.4-extera.8`
-- `com.bytedance.android:shadowhook:2.0.1` from the local vendored source build
+- `com.bytedance.android:shadowhook:2.0.1`
 
-## Integrating It
-
-The practical integration notes are in [docs/host-integration.md](docs/host-integration.md).
-
-That document covers:
-
-- depending on `exterahook` from another module
-- consuming the published local Maven artifact with `prefab`
-- required runtime dependencies in the host app
-- ABI expectations
-- basic Java, Kotlin, and Chaquopy usage
-- publishing a versioned artifact into a local Maven repository
+An app that uses `hook-core` also needs these three and
+`org.lsposed.hiddenapibypass:hiddenapibypass`. The native parts are static libraries consumed
+through `prefab`.
 
 ## Notes
 
-- supported ABIs are `armeabi-v7a` and `arm64-v8a`
-- `exterahook` does not package `libshadowhook.so` or `libshadowhook_nothing.so` inside its own `aar`
-- `shadowhook` is built locally from `third_party/shadowhook`; arm64 builds use `-mbranch-protection=standard`
-- when a host app consumes `exterahook`, its dependency graph must also include the local `lsplant` artifact, local `shadowhook`, and `hiddenapibypass`
-- hidden API bypass may be a problem for Google Play distribution, so treat that as a product decision, not just a technical toggle
+- Only `armeabi-v7a` and `arm64-v8a` are supported.
+- The `exterahook` AAR does not package `libshadowhook.so` or `libshadowhook_nothing.so`.
+- The arm64 build of ShadowHook uses `-mbranch-protection=standard`.
+- Turning off hidden API restrictions can be a problem for Google Play. Decide that per app.
 
 ## License
 
